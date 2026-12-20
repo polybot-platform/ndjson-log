@@ -1,0 +1,219 @@
+# ndjson-log
+
+Zero-dependency, high-performance **NDJSON logger** for **Bun** and **Node.js**.
+
+Built as a lightweight, compiled-binary-friendly alternative to Pino + `pino-pretty`: no worker threads, no transitive packages, fast direct `JSON.stringify` serialization, built-in ANSI pretty output for development, redaction, custom serializers, and a non-blocking async batching transport for external collectors.
+
+## Why ndjson-log?
+
+- **Zero dependencies** (vs. 12 runtime + 14 dev packages for Pino + `pino-pretty`).
+- **No worker threads.** Pretty-printing runs in-process, and shipping to HTTP collectors uses a bounded async batch queue on the event loop. Works cleanly with `bun build --compile` (no virtual filesystem resolution crashes or exit races).
+- **2x–16x faster** than Pino (configured with ISO timestamps and string level labels) on both Bun and Node.js.
+- **Tiny footprint:** ~6.5 KB minified with 0 dependencies.
+- **Runtime-agnostic:** runs identically on Bun, Node.js >= 20, and Deno using only standard JavaScript, `node:fs`, and `node:path`.
+
+## Installation
+
+```bash
+bun add ndjson-log
+# or
+npm install ndjson-log
+```
+
+## Quick Start
+
+```ts
+import { createLogger } from 'ndjson-log'
+
+const logger = createLogger({
+  level: 'info',
+  base: { env: 'production', pid: process.pid },
+})
+
+logger.info('Server listening on port 3000')
+// {"level":"info","time":"2026-12-20T22:58:00.123Z","env":"production","pid":1234,"msg":"Server listening on port 3000"}
+
+logger.info({ method: 'POST', path: '/api/chat', status: 200 }, 'Request handled')
+logger.error({ err: new Error('Upstream timeout'), statusCode: 502 }, 'Provider failed')
+```
+
+## Benchmarks
+
+All benchmarks compare `ndjson-log` against `pino` 10.4 (+ `pino-pretty` 13.2) configured identically with ISO timestamps (`isoTime`), string level labels (`{ level: label }`), and `base: { env, pid }`, writing to `/dev/null`.
+
+### Bun 1.5.0
+
+| Benchmark | `pino` (ops/s) | `ndjson-log` (ops/s) | Speedup |
+|---|---:|---:|---:|
+| `simple-string (sync)` | 1,320,050 | **2,748,948** | **2.08x** |
+| `structured-request (sync)` | 758,852 | **2,005,015** | **2.64x** |
+| `structured+mixin (sync)` | 575,578 | **1,510,389** | **2.62x** |
+| `error-serialization (sync)` | 301,124 | **697,273** | **2.32x** |
+| `simple-string (buffered 4KB)` | 734,283 | **6,215,280** | **8.46x** |
+| `structured-req (buffered 4KB)` | 479,978 | **3,344,765** | **6.97x** |
+| `filtered-noop (debug @ info)` | 4.27B | 4.25B | 0.99x |
+| `child-logger (sync)` | 660,437 | **1,685,064** | **2.55x** |
+| `multistream (sync, 2 fds)` | 457,146 | **1,313,085** | **2.87x** |
+| `dev-pretty (with flush)` | 59,162 | **975,173** | **16.48x** |
+
+**Memory (isolated child processes, Bun 1.5.0):**
+- Cold JSON: **20.58 MB RSS / 1.10 MB heap** vs. 28.67 MB / 2.27 MB (-28% RSS)
+- Cold pretty: **22.45 MB RSS / 1.13 MB heap** vs. 44.18 MB / 2.18 MB (-49% RSS)
+- 100k buffered logs: **44.62 MB RSS / 0.66 MB heap** vs. 116.82 MB / 19.42 MB (-62% RSS, -97% heap)
+
+**Cold startup (`hyperfine --warmup 3 --runs 15`, Bun 1.5.0):**
+- JSON: **11.1 ms** vs. 39.0 ms (**3.51x faster**)
+- Pretty: **13.1 ms** vs. 69.7 ms (**5.32x faster**)
+
+### Node.js 24.12.0
+
+| Benchmark | `pino` (ops/s) | Hot-path core (ops/s) | Speedup |
+|---|---:|---:|---:|
+| `simple-string (sync)` | 604,208 | **1,790,754** | **2.96x** |
+| `structured-request (sync)` | 440,395 | **1,204,687** | **2.74x** |
+| `simple-string (buffered 4KB)` | 382,218 | **5,003,335** | **13.09x** |
+| `structured-req (buffered 4KB)` | 320,003 | **2,156,353** | **6.74x** |
+
+### Bundle Size (`bun build --target=bun --minify`)
+
+- `pino` (+ `pino-pretty` dev): **63.55 KB** (12 runtime + 14 dev packages)
+- `ndjson-log`: **6.53 KB** (**0** dependencies)
+
+## Features & API
+
+### Levels & Dynamic Level Changes
+
+Supported levels: `'trace' | 'debug' | 'info' | 'warn' | 'error' | 'fatal' | 'silent'`.
+
+Disabled levels are bound to a shared no-op function, and you can change the level at runtime:
+
+```ts
+logger.level = 'debug'
+logger.isLevelEnabled('debug') // true
+```
+
+### Child Loggers
+
+Child loggers pre-serialize their extra static bindings once at creation time:
+
+```ts
+const workerLog = logger.child({ component: 'worker', queue: 'embeddings' })
+workerLog.info({ jobId: '42' }, 'Job completed')
+```
+
+### Request Correlation (`mixin` + `AsyncLocalStorage`)
+
+```ts
+import { AsyncLocalStorage } from 'node:async_hooks'
+import { createLogger } from 'ndjson-log'
+
+const als = new AsyncLocalStorage<{ requestId: string; tenantId?: string }>()
+
+const logger = createLogger({
+  mixin: () => als.getStore(),
+})
+```
+
+### Timestamps
+
+```ts
+createLogger({ timestamp: 'iso' })   // default: ms-cached UTC ISO-8601 string
+createLogger({ timestamp: 'epoch' }) // Unix milliseconds (number)
+createLogger({ timestamp: false })   // omit "time"
+```
+
+### Redaction & Custom Serializers
+
+Redaction is opt-in and non-mutating. When omitted, there is zero hot-path overhead.
+
+```ts
+const logger = createLogger({
+  redact: {
+    paths: ['password', 'req.headers.authorization', '*.token'],
+    censor: '[REDACTED]',
+  },
+  serializers: {
+    req: (raw) => {
+      const req = raw as Request
+      return { method: req.method, url: req.url }
+    },
+  },
+})
+```
+
+### Dev Pretty Output & File Mirroring
+
+```ts
+import {
+  createFileDestination,
+  createLogger,
+  createPrettyDestination,
+} from 'ndjson-log'
+
+const logger = createLogger({
+  level: 'debug',
+  destinations: [
+    createPrettyDestination({
+      inlineField: 'requestId',
+      ignore: ['pid', 'env', 'requestId'],
+    }),
+    createFileDestination({
+      path: './logs/dev.log',
+      append: false,
+      mkdir: true,
+    }),
+  ],
+})
+```
+
+For high-throughput buffered writes to stdout or disk, pass `sync: false` (with optional `minLength` and `flushIntervalMs`). Call `logger.flush()` or `logger.close()` before exiting.
+
+### Shipping to Datadog, Splunk, Graylog, Loki, or Axiom
+
+1. **Recommended in production (out-of-process):** Write NDJSON to `stdout` and forward it with your platform's log drain, Fluent Bit, Vector, Datadog Agent, or OpenTelemetry Collector. No app-side backpressure or extra memory needed.
+2. **Direct push (in-process async batching):** Use `createBatchDestination` when you need to ship logs directly over HTTP without a sidecar or worker thread. It enforces a bounded queue (`maxQueueSize`, dropping oldest entries when full), uses `.unref()` timers, and drains cleanly with `await logger.flushAsync()`:
+
+```ts
+import { createBatchDestination, createLogger, createStdoutDestination } from 'ndjson-log'
+
+const logger = createLogger({
+  destinations: [
+    createStdoutDestination(),
+    createBatchDestination({
+      maxBatchSize: 100,
+      flushIntervalMs: 2000,
+      maxQueueSize: 10_000,
+      send: async (lines) => {
+        await fetch('https://http-intake.logs.datadoghq.com/api/v2/logs', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'DD-API-KEY': process.env.DD_API_KEY ?? '',
+          },
+          body: JSON.stringify(lines.map((line) => JSON.parse(line))),
+        })
+      },
+      onError: (err) => console.error('Log shipping failed:', err),
+    }),
+  ],
+})
+
+// Graceful shutdown
+await logger.flushAsync()
+```
+
+### Compiled Binaries (`bun build --compile`)
+
+Because `ndjson-log` has zero runtime dependencies and never spawns worker threads or resolves dynamic transport modules by path, it works out of the box inside Bun single-file executables in both dev and production modes.
+
+## Development
+
+```bash
+bun install
+bun run verify     # lint (Biome), type-check (tsc), build, Bun tests, Node tests
+bun run format     # auto-format with Biome
+```
+
+## License
+
+MIT

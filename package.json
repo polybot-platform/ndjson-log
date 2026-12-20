@@ -1,0 +1,62 @@
+{
+  "name": "ndjson-log",
+  "version": "0.1.0",
+  "description": "Zero-dependency, high-performance NDJSON logger for Bun and Node.js with built-in pretty printing and async batching transports.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/polybot-platform/ndjson-log.git"
+  },
+  "homepage": "https://github.com/polybot-platform/ndjson-log#readme",
+  "bugs": {
+    "url": "https://github.com/polybot-platform/ndjson-log/issues"
+  },
+  "keywords": [
+    "ndjson",
+    "logger",
+    "ndjson-logger",
+    "logging",
+    "json-logger",
+    "structured-logging",
+    "bun",
+    "nodejs",
+    "pino-alternative",
+    "zero-dependency",
+    "pretty-print"
+  ],
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.json",
+    "type-check": "tsc --noEmit",
+    "lint": "biome ci ./src ./tests",
+    "format": "biome check --write ./src ./tests",
+    "test:bun": "bun run build && bun test tests/",
+    "test:node": "bun run build && node --test tests/*.test.mjs",
+    "test": "bun run build && bun test tests/ && node --test tests/*.test.mjs",
+    "verify": "bun run lint && bun run type-check && bun run test"
+  }
+}
