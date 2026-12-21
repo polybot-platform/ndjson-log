@@ -35,7 +35,7 @@ logger.info({ method: 'POST', path: '/api/chat', status: 200 }, 'Request handled
 logger.error({ err: new Error('Upstream timeout'), statusCode: 502 }, 'Provider failed')
 ```
 
-Strings are messages. Pass a record to add top-level fields, or an `Error` to populate `err`. Arrays, dates, numbers, booleans, bigints and `null` go under `value`. A record whose `toJSON()` returns an array or scalar also uses `value`. Undefined, functions and symbols are omitted.
+Strings are messages. Pass a record to add top-level fields, or an `Error` to populate `err`. Arrays, dates, numbers, booleans, bigints and `null` go under `value`. A record whose `toJSON()` returns an array or scalar also uses `value`. Undefined, functions and symbols are omitted. A message that is not a string, such as a caught error passed second, is converted with `String()`.
 
 ## Benchmarks
 

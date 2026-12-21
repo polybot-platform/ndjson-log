@@ -241,6 +241,16 @@ function emitMulti(
   }
 }
 
+// Untyped callers can pass anything as the message, such as a caught error.
+// Keep "msg" a string on every sink and never throw into the application.
+function messageText(value: unknown): string {
+  try {
+    return String(value)
+  } catch {
+    return '[Unserializable]'
+  }
+}
+
 function buildLevelMethod(
   state: InternalLoggerState,
   level: LogLevel,
@@ -252,7 +262,14 @@ function buildLevelMethod(
   const emit = useSingleJsonFastPath ? emitSingleJson : emitMulti
   return (first: unknown, second?: string) => {
     if (!state.lifetime.closed && !state.childClosed)
-      emit(state, level, first, second)
+      emit(
+        state,
+        level,
+        first,
+        second == null || typeof second === 'string'
+          ? second
+          : messageText(second),
+      )
   }
 }
 

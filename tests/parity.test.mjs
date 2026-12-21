@@ -238,3 +238,126 @@ it('single-pass direct path reads getters once and matches snapshot parity', () 
   assert.equal(graph.cyclic.self, '[Circular]')
   assert.match(direct.json[1], /\[MaxDepth\]/)
 })
+
+it('keeps non-string messages valid, single-line and identical across sinks', () => {
+  const hostile = {
+    toString() {
+      throw new Error('hostile')
+    },
+  }
+  for (const [value, expected] of [
+    [new Error('bad "x"\nline2'), 'Error: bad "x"\nline2'],
+    [['a"b'], 'a"b'],
+    [42, '42'],
+    [10n, '10'],
+    [Symbol('s'), 'Symbol(s)'],
+    [hostile, '[Unserializable]'],
+    [Object.create(null), '[Unserializable]'],
+  ]) {
+    for (const multi of [false, true]) {
+      const { log, json, pretty } = capture({}, multi)
+      log.error({ id: 1 }, value)
+      assert.equal(json[0].indexOf('\n'), json[0].length - 1)
+      assert.deepEqual(JSON.parse(json[0]), {
+        level: 'error',
+        id: 1,
+        msg: expected,
+      })
+      if (multi) assert.ok(pretty[0].includes(expected))
+    }
+  }
+  const { log, json } = capture()
+  log.info({ msg: 'field' }, null)
+  assert.equal(JSON.parse(json[0]).msg, 'field')
+})
+
+it('encodes messages of every length exactly like JSON.stringify', () => {
+  const { log, json } = capture()
+  for (const length of [0, 1, 23, 24, 25, 26, 500]) {
+    for (const tail of [
+      '',
+      '"',
+      '\\',
+      '\n',
+      '\x00',
+      '\u2028',
+      '😀',
+      '\ud800',
+    ]) {
+      const msg = 'x'.repeat(length) + tail
+      log.info(msg)
+      assert.equal(
+        json.pop(),
+        `{"level":"info","msg":${JSON.stringify(msg)}}\n`,
+      )
+    }
+  }
+})
+
+it('applies one entry limit to the whole record once fallback triggers', () => {
+  const wide = () => {
+    const out = { big: 1n }
+    for (let i = 0; i < 9000; i++) out[`k${i}`] = i
+    return out
+  }
+  const nodes = Array.from({ length: 60 }, (_, id) => ({ id }))
+  for (const from of nodes)
+    for (const to of nodes) if (from !== to) from[`n${to.id}`] = to
+
+  for (const multi of [false, true]) {
+    const { log, json } = capture({}, multi)
+    log.info({ a: wide(), b: wide(), c: wide(), after: true })
+    const siblings = JSON.parse(json[0])
+    assert.equal(Object.keys(siblings.a).length, 9001)
+    assert.ok(Object.keys(siblings.b).length < 1100)
+    assert.deepEqual(Object.values(siblings.c), ['[Truncated]'])
+    assert.equal(siblings.after, true)
+
+    // Mutually linked nodes used to receive a fresh limit at every depth.
+    log.info({ graph: nodes[0] })
+    assert.match(json[1], /\[Circular\]/)
+    assert.match(json[1], /\[Truncated\]/)
+    assert.ok(json[1].length < 1_000_000, `line is ${json[1].length} bytes`)
+  }
+})
+
+it('truncates inside the object where fallback starts', () => {
+  const { log, json } = capture()
+  const huge = { big: 1n }
+  for (let i = 0; i < 20_000; i++) huge[`k${i}`] = i
+  log.info({ huge, after: true })
+  const record = JSON.parse(json[0])
+  assert.equal(Object.keys(record.huge).length, 10_001)
+  assert.equal(Object.values(record.huge).at(-1), '[Truncated]')
+  assert.equal(record.after, true)
+})
+
+it('detects cycles through arrays regardless of earlier fields', () => {
+  const { log, json } = capture()
+  const node = { id: 1 }
+  node.list = [node]
+  log.info({ node })
+  log.info({ at: new Date(0), node })
+  const expected = { id: 1, list: ['[Circular]'] }
+  assert.deepEqual(JSON.parse(json[0]).node, expected)
+  assert.deepEqual(JSON.parse(json[1]).node, expected)
+})
+
+it('omits undefined values without dropping or overriding other fields', () => {
+  const { log, json } = capture({ base: { user: 'base' } })
+  const input = JSON.parse('{"__proto__":{"own":true},"keep":1}')
+  Object.assign(input, {
+    user: undefined,
+    fn() {},
+    sym: Symbol('s'),
+    nested: { gone: undefined, kept: null },
+    last: 2,
+  })
+  log.info(input)
+  assert.equal(
+    json[0],
+    '{"level":"info","user":"base","__proto__":{"own":true},"keep":1,"nested":{"kept":null},"last":2}\n',
+  )
+  log.info({ gone: undefined })
+  assert.equal(json[1], '{"level":"info","user":"base"}\n')
+})

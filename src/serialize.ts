@@ -50,6 +50,18 @@ function read(source: object, key: string): unknown {
   }
 }
 
+// Assigning __proto__ would replace the prototype instead of adding a field.
+function setField(target: Fields, key: string, value: unknown): void {
+  if (key === '__proto__')
+    Object.defineProperty(target, key, {
+      value,
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    })
+  else target[key] = value
+}
+
 // Normalize into owned containers. No callable toJSON can reach the renderer
 // after redaction, and shared children are visited independently on each path.
 function normalize(value: unknown, key: string, walk: Traversal): unknown {
@@ -127,16 +139,7 @@ function normalize(value: unknown, key: string, walk: Traversal): unknown {
         const item = limit
           ? '[Truncated]'
           : normalize(read(value, prop), prop, walk)
-        if (item !== undefined) {
-          if (prop === '__proto__')
-            Object.defineProperty(out, prop, {
-              value: item,
-              enumerable: true,
-              writable: true,
-              configurable: true,
-            })
-          else out[prop] = item
-        }
+        if (item !== undefined) setField(out, prop, item)
         if (limit) break
       }
       return out
@@ -166,8 +169,12 @@ function applySerializers(obj: Fields, serializers: Serializers): Fields {
   return clone ?? obj
 }
 
+// Scanning wins only for short strings. Native encoding is faster beyond this.
+const MAX_SCAN_LENGTH = 24
+
 function encodeString(value: string): string {
   const len = value.length
+  if (len > MAX_SCAN_LENGTH) return JSON.stringify(value)
   for (let i = 0; i < len; i++) {
     const code = value.charCodeAt(i)
     if (
@@ -182,19 +189,31 @@ function encodeString(value: string): string {
   return `"${value}"`
 }
 
-interface WalkBox {
-  walk?: Traversal
+// Rebuild without omitted fields. Deleting them would move the copy to slow
+// dictionary properties. An optional last key marks where traversal stopped.
+function compact(copy: Fields, last?: string): Fields {
+  const out: Fields = {}
+  for (const key in copy) {
+    if (key === last) {
+      setField(out, key, '[Truncated]')
+      break
+    }
+    const value = copy[key]
+    if (value !== undefined) setField(out, key, value)
+  }
+  return out
 }
 
 // A single shallow copy captures getters and keeps primitive-only and nested
-// plain-object records off the recursive normalize() path.
-function copyRecord(
-  fields: Fields,
-  ancestors?: object[],
-  walkBox?: WalkBox,
-): Fields {
+// plain-object records off the recursive normalize() path. Every level shares
+// one traversal so ancestors and the entry limit cover the whole record.
+function copyRecord(fields: Fields, parent?: Traversal): Fields {
   const copy = { ...fields }
+  let walk = parent
+  let omitted = false
   for (const key in copy) {
+    if (parent && --parent.remaining < 0 && parent.fallback)
+      return compact(copy, key)
     const value = copy[key]
     if (
       value === null ||
@@ -209,56 +228,46 @@ function copyRecord(
       typeof value === 'function' ||
       typeof value === 'symbol'
     ) {
-      delete copy[key]
+      copy[key] = undefined
+      omitted = true
       continue
     }
     if (typeof value === 'number') {
       copy[key] = null
       continue
     }
+    walk ??= { ancestors: [fields], remaining: MAX_ENTRIES, fallback: false }
+    const { ancestors } = walk
     if (
       typeof value === 'object' &&
-      !walkBox?.walk?.fallback &&
+      !walk.fallback &&
       Object.getPrototypeOf(value) === Object.prototype &&
       !('toJSON' in value)
     ) {
-      const stack = ancestors ?? [fields]
-      if (stack.includes(value)) {
-        walkBox ??= {}
-        walkBox.walk ??= {
-          ancestors: [...stack],
-          remaining: MAX_ENTRIES,
-          fallback: true,
-        }
-        walkBox.walk.fallback = true
+      if (ancestors.includes(value)) {
+        walk.fallback = true
         copy[key] = '[Circular]'
         continue
       }
-      if (stack.length >= MAX_DEPTH) {
+      if (ancestors.length >= MAX_DEPTH) {
         copy[key] = '[MaxDepth]'
         continue
       }
-      stack.push(value)
+      ancestors.push(value)
       try {
-        copy[key] = copyRecord(value as Fields, stack, walkBox)
+        copy[key] = copyRecord(value as Fields, walk)
         continue
       } catch {
         // Throwing getter inside nested plain object: fall through to normalize().
       } finally {
-        stack.pop()
+        ancestors.pop()
       }
     }
-    walkBox ??= {}
-    walkBox.walk ??= {
-      ancestors: ancestors ? [...ancestors] : [fields],
-      remaining: MAX_ENTRIES,
-      fallback: false,
-    }
-    const item = normalize(value, key, walkBox.walk)
-    if (item === undefined) delete copy[key]
-    else copy[key] = item
+    const item = normalize(value, key, walk)
+    copy[key] = item
+    if (item === undefined) omitted = true
   }
-  return copy
+  return omitted ? compact(copy) : copy
 }
 
 export function snapshot(
