@@ -1,0 +1,117 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+
+const root = mkdtempSync(join(tmpdir(), 'ndjson-consumer-'))
+const project = join(root, 'project')
+const isolated = join(root, 'isolated')
+const npm = process.env.npm_execpath
+function run(command, args, cwd = project) {
+  return execFileSync(command, args, {
+    cwd,
+    encoding: 'utf8',
+    timeout: 60000,
+    env: { ...process.env, NODE_PATH: '' },
+  })
+}
+try {
+  mkdirSync(project)
+  mkdirSync(isolated)
+  const [pack] = JSON.parse(
+    run(
+      process.execPath,
+      [npm, 'pack', '--json', '--pack-destination', root],
+      process.cwd(),
+    ),
+  )
+  const files = pack.files.map((file) => file.path)
+  for (const name of [
+    'package.json',
+    'LICENSE',
+    'README.md',
+    'dist/index.js',
+    'dist/index.d.ts',
+  ])
+    assert.ok(files.includes(name), name)
+  for (const file of files)
+    assert.match(file, /^(?:dist\/[\w.-]+|package\.json|README\.md|LICENSE)$/)
+  writeFileSync(
+    join(project, 'package.json'),
+    '{"type":"module","private":true}',
+  )
+  run(process.execPath, [
+    npm,
+    'install',
+    '--offline',
+    '--ignore-scripts',
+    '--no-audit',
+    '--no-fund',
+    join(root, pack.filename),
+  ])
+  writeFileSync(
+    join(project, 'consumer.mts'),
+    `
+ import {createLogger,type Logger,createBatchDestination} from 'ndjson-log'
+ const log:Logger=createLogger({destinations:[createBatchDestination({send:async lines=>{lines.map(line=>JSON.parse(line))}})]})
+ log.child({key:'value'}).info('ok')
+ await log.flushAsync({timeoutMs:1000})
+ `,
+  )
+  run(process.execPath, [
+    resolve('node_modules/typescript/bin/tsc'),
+    '--noEmit',
+    '--strict',
+    '--module',
+    'NodeNext',
+    '--target',
+    'ES2022',
+    'consumer.mts',
+  ])
+  writeFileSync(
+    join(project, 'consumer.mjs'),
+    `
+ import {createLogger,createPrettyDestination,createStdoutDestination} from 'ndjson-log'
+ const log=createLogger({timestamp:false,destinations:[createStdoutDestination({sync:false}),createPrettyDestination({colorize:false,sync:false})]})
+ log.info({id:42},'consumer')
+ await log.flushAsync()
+ log.close()
+ `,
+  )
+  writeFileSync(
+    join(project, 'manifest.mjs'),
+    `
+ import {createRequire} from 'node:module'
+ import assert from 'node:assert/strict'
+ const pkg=createRequire(import.meta.url)('ndjson-log/package.json')
+ assert.deepEqual(pkg.dependencies??{},{})
+ assert.deepEqual(pkg.optionalDependencies??{},{})
+ `,
+  )
+  run(process.execPath, ['manifest.mjs'])
+  function check(output) {
+    const lines = output.trimEnd().split(/\r?\n/)
+    assert.equal(lines.length, 2)
+    assert.deepEqual(JSON.parse(lines[0]), {
+      level: 'info',
+      id: 42,
+      msg: 'consumer',
+    })
+    assert.match(lines[1], /INFO: consumer {"id":42}$/)
+  }
+  for (const runtime of [process.execPath, 'bun'])
+    check(run(runtime, ['consumer.mjs']))
+  const binary = join(
+    isolated,
+    process.platform === 'win32' ? 'consumer.exe' : 'consumer',
+  )
+  run('bun', ['build', '--compile', 'consumer.mjs', '--outfile', binary])
+  rmSync(project, { recursive: true, force: true })
+  check(run(binary, [], isolated))
+  console.log(
+    `Verified ${pack.filename} on Node, Bun, TypeScript and standalone Bun`,
+  )
+} finally {
+  rmSync(root, { recursive: true, force: true })
+}

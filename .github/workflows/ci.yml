@@ -20,7 +20,7 @@ jobs:
       - run: bun run lint
       - run: bun run type-check
       - run: bun run test:bun
-      - run: npm pack --dry-run
+      - run: npm run test:package
 
   node:
     name: Node.js ${{ matrix.node-version }}
@@ -37,4 +37,21 @@ jobs:
           node-version: ${{ matrix.node-version }}
       - run: npm install --no-audit --no-fund --no-package-lock
       - run: npm run build
-      - run: node --test tests/*.test.mjs
+      - run: node --test
+
+  platforms:
+    name: Node and Bun on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run test

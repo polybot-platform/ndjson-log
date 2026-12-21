@@ -275,6 +275,12 @@ bun run verify     # lint (Biome), type-check (tsc), build, Bun tests, Node test
 bun run format     # auto-format with Biome
 ```
 
+CI runs the suite on Linux with Node 20, 22, 24 and Bun, and on macOS and Windows with Node 24 and Bun. The POSIX SIGTERM test is excluded on Windows, where sending this signal terminates the process without invoking the handler. Natural and explicit shutdown tests run everywhere.
+
+Run `npm run test:package` with Node, npm and Bun installed to pack and install the tarball offline, type-check its public API, and run Node, Bun and a compiled standalone consumer. CI runs this check on Linux.
+
+The generated serialization tests run 128 bounded cases per runtime. Set `NDJSON_TEST_SEED` to the integer printed in the test name to replay a run, or change it to explore different inputs.
+
 ## License
 
 MIT

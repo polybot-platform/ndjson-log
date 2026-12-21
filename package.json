@@ -50,13 +50,14 @@
     "typescript": "^5.9.0"
   },
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.json",
+    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.json",
     "type-check": "tsc --noEmit",
-    "lint": "biome ci ./src ./tests",
-    "format": "biome check --write ./src ./tests",
+    "lint": "biome ci ./src ./tests ./scripts",
+    "format": "biome check --write ./src ./tests ./scripts",
     "test:bun": "bun run build && bun test tests/",
-    "test:node": "bun run build && node --test tests/*.test.mjs",
-    "test": "bun run build && bun test tests/ && node --test tests/*.test.mjs",
-    "verify": "bun run lint && bun run type-check && bun run test"
+    "test:node": "bun run build && node --test",
+    "test": "bun run build && bun test tests/ && node --test",
+    "verify": "bun run lint && bun run type-check && bun run test",
+    "test:package": "npm run build && node scripts/check-package.mjs"
   }
 }
