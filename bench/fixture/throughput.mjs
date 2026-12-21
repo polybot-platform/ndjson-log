@@ -87,6 +87,11 @@ const samples = []
 for (let round = 0; round < Number(rounds); round++) {
   const path = join(dir, `${round}.log`)
   const { log: root, drain } = make(path)
+  if (process.argv.includes('--memory')) {
+    const { measureMemory } = await import('./memory.mjs')
+    samples.push(...(await measureMemory(root, fields, drain, count)))
+    break
+  }
   const log = mode === 'child' ? root.child({ component: 'api' }) : root
   const start = performance.now()
   if (mode.startsWith('string')) {

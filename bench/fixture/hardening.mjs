@@ -41,6 +41,7 @@ const cases = [
 ]
 if (!mixinOnly)
   cases.push(
+    ['optional', { ...flat, userId: undefined, requestId: undefined }, {}],
     ['nested', nested, {}],
     ['redaction', nested, { redact: ['req.headers.authorization'] }],
     ['serializer', flat, { serializers: { method: String } }],
@@ -56,6 +57,7 @@ else
     ['redacted', flat, { base, mixin, redact: ['requestId'] }],
   )
 for (const [name, fields, options] of cases) {
+  if (process.argv.includes('--queue-only')) break
   let last,
     received = 0
   const writer = {
@@ -93,32 +95,51 @@ for (const [name, fields, options] of cases) {
     assert.equal(JSON.parse(last).reason.message, 'synthetic')
 }
 if (!mixinOnly && !process.argv.includes('--serialization-only')) {
-  for (const maxQueueSize of [512, 10000]) {
-    let release
-    const blocked = new Promise((resolve) => {
-      release = resolve
-    })
-    let dropped = 0,
-      received = 0
-    const { writer } = createBatchDestination({
-      maxQueueSize,
+  for (const [label, char] of [
+    ['ascii', 'x'],
+    ['unicode', '漢'],
+  ]) {
+    const payload = char.repeat(128)
+    let delivered = 0
+    const dest = createBatchDestination({
       maxBatchSize: 64,
-      send: (lines) => {
-        received += lines.length
-        return blocked
-      },
-      onDrop: ({ count }) => {
-        dropped += count
+      send(lines) {
+        delivered += lines.length
       },
     })
-    const line = `${'x'.repeat(128)}\n`
-    const write = () => writer.write(line)
-    for (let i = 0; i < maxQueueSize + 64; i++) write()
-    measure(`queue-${maxQueueSize}`, write)
-    release()
-    await writer.flushAsync()
-    assert.equal(dropped, iterations * 7)
-    assert.equal(received, maxQueueSize + 64)
-    writer.close()
+    const logger = createLogger({ destinations: [dest] })
+    const fields = { ...flat, payload }
+    measure(`batch-${label}`, () => logger.info(fields, 'request'))
+    await logger.flushAsync()
+    assert.equal(delivered, iterations * 7)
+    logger.close()
+    for (const maxQueueSize of [512, 10000]) {
+      let release
+      const blocked = new Promise((resolve) => {
+        release = resolve
+      })
+      let dropped = 0,
+        received = 0
+      const { writer } = createBatchDestination({
+        maxQueueSize,
+        maxBatchSize: 64,
+        send: (lines) => {
+          received += lines.length
+          return blocked
+        },
+        onDrop: ({ count }) => {
+          dropped += count
+        },
+      })
+      const line = `${payload}\n`
+      const write = () => writer.write(line)
+      for (let i = 0; i < maxQueueSize + 64; i++) write()
+      measure(`queue-${label}-${maxQueueSize}`, write)
+      release()
+      await writer.flushAsync()
+      assert.equal(dropped, iterations * 7)
+      assert.equal(received, maxQueueSize + 64)
+      writer.close()
+    }
   }
 }

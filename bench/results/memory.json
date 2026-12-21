@@ -1,0 +1,6314 @@
+{
+  "env": {
+    "platform": "linux",
+    "arch": "x64",
+    "cpu": "Intel(R) Core(TM) Ultra 5 125H",
+    "node": "v26.15.1",
+    "bun": "1.4.5",
+    "ndjson-log": "0.1.1",
+    "pino": "10.4.0"
+  },
+  "records": 50000,
+  "trials": [
+    {
+      "runtime": "node",
+      "mode": "request-sync",
+      "name": "ndjson-log",
+      "round": 0,
+      "samples": [
+        {
+          "records": 0,
+          "phase": "ready",
+          "rss": 55627776,
+          "heapUsed": 4855472,
+          "engine": {
+            "usedHeapSize": 4860520,
+            "totalHeapSize": 6950912,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 5000,
+          "phase": "writing",
+          "rss": 65957888,
+          "heapUsed": 5441224,
+          "engine": {
+            "usedHeapSize": 5441480,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 10000,
+          "phase": "writing",
+          "rss": 66105344,
+          "heapUsed": 5843792,
+          "engine": {
+            "usedHeapSize": 5844048,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 15000,
+          "phase": "writing",
+          "rss": 66105344,
+          "heapUsed": 5243960,
+          "engine": {
+            "usedHeapSize": 5244216,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 20000,
+          "phase": "writing",
+          "rss": 66555904,
+          "heapUsed": 5474744,
+          "engine": {
+            "usedHeapSize": 5475000,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 25000,
+          "phase": "writing",
+          "rss": 67588096,
+          "heapUsed": 5234712,
+          "engine": {
+            "usedHeapSize": 5234968,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 30000,
+          "phase": "writing",
+          "rss": 66592768,
+          "heapUsed": 6038904,
+          "engine": {
+            "usedHeapSize": 6039160,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 35000,
+          "phase": "writing",
+          "rss": 66592768,
+          "heapUsed": 5796528,
+          "engine": {
+            "usedHeapSize": 5796784,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 40000,
+          "phase": "writing",
+          "rss": 66592768,
+          "heapUsed": 5522848,
+          "engine": {
+            "usedHeapSize": 5523336,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 45000,
+          "phase": "writing",
+          "rss": 66592768,
+          "heapUsed": 5282368,
+          "engine": {
+            "usedHeapSize": 5282544,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "writing",
+          "rss": 66592768,
+          "heapUsed": 6055360,
+          "engine": {
+            "usedHeapSize": 6055824,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "closed",
+          "rss": 66592768,
+          "heapUsed": 5173000,
+          "engine": {
+            "usedHeapSize": 5173272,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "collected",
+          "rss": 66740224,
+          "heapUsed": 5009696,
+          "engine": {
+            "usedHeapSize": 5009968,
+            "totalHeapSize": 7737344,
+            "externalMemory": 2101405
+          }
+        }
+      ]
+    },
+    {
+      "runtime": "node",
+      "mode": "request-sync",
+      "name": "pino",
+      "round": 0,
+      "samples": [
+        {
+          "records": 0,
+          "phase": "ready",
+          "rss": 60170240,
+          "heapUsed": 5462880,
+          "engine": {
+            "usedHeapSize": 5467960,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 5000,
+          "phase": "writing",
+          "rss": 63315968,
+          "heapUsed": 5834112,
+          "engine": {
+            "usedHeapSize": 5834368,
+            "totalHeapSize": 8523776,
+            "externalMemory": 2502609
+          }
+        },
+        {
+          "records": 10000,
+          "phase": "writing",
+          "rss": 68816896,
+          "heapUsed": 5839504,
+          "engine": {
+            "usedHeapSize": 5839760,
+            "totalHeapSize": 8523776,
+            "externalMemory": 2502609
+          }
+        },
+        {
+          "records": 15000,
+          "phase": "writing",
+          "rss": 69111808,
+          "heapUsed": 6622008,
+          "engine": {
+            "usedHeapSize": 6622264,
+            "totalHeapSize": 8523776,
+            "externalMemory": 2502609
+          }
+        },
+        {
+          "records": 20000,
+          "phase": "writing",
+          "rss": 71221248,
+          "heapUsed": 6086112,
+          "engine": {
+            "usedHeapSize": 6086368,
+            "totalHeapSize": 10620928,
+            "externalMemory": 2633809
+          }
+        },
+        {
+          "records": 25000,
+          "phase": "writing",
+          "rss": 71221248,
+          "heapUsed": 5952840,
+          "engine": {
+            "usedHeapSize": 5953096,
+            "totalHeapSize": 10620928,
+            "externalMemory": 2699409
+          }
+        },
+        {
+          "records": 30000,
+          "phase": "writing",
+          "rss": 71221248,
+          "heapUsed": 7784720,
+          "engine": {
+            "usedHeapSize": 7784976,
+            "totalHeapSize": 10620928,
+            "externalMemory": 2633809
+          }
+        },
+        {
+          "records": 35000,
+          "phase": "writing",
+          "rss": 71221248,
+          "heapUsed": 7649968,
+          "engine": {
+            "usedHeapSize": 7650224,
+            "totalHeapSize": 10620928,
+            "externalMemory": 2633809
+          }
+        },
+        {
+          "records": 40000,
+          "phase": "writing",
+          "rss": 71221248,
+          "heapUsed": 7450728,
+          "engine": {
+            "usedHeapSize": 7451216,
+            "totalHeapSize": 10620928,
+            "externalMemory": 2568209
+          }
+        },
+        {
+          "records": 45000,
+          "phase": "writing",
+          "rss": 71221248,
+          "heapUsed": 7285328,
+          "engine": {
+            "usedHeapSize": 7285504,
+            "totalHeapSize": 10620928,
+            "externalMemory": 2633809
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "writing",
+          "rss": 71221248,
+          "heapUsed": 7119968,
+          "engine": {
+            "usedHeapSize": 7120432,
+            "totalHeapSize": 10620928,
+            "externalMemory": 2568209
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "closed",
+          "rss": 71221248,
+          "heapUsed": 7137328,
+          "engine": {
+            "usedHeapSize": 7137600,
+            "totalHeapSize": 10620928,
+            "externalMemory": 2568209
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "collected",
+          "rss": 71221248,
+          "heapUsed": 5617840,
+          "engine": {
+            "usedHeapSize": 5618112,
+            "totalHeapSize": 10620928,
+            "externalMemory": 2568209
+          }
+        }
+      ]
+    },
+    {
+      "runtime": "node",
+      "mode": "request-sync",
+      "name": "ndjson-log",
+      "round": 1,
+      "samples": [
+        {
+          "records": 0,
+          "phase": "ready",
+          "rss": 54980608,
+          "heapUsed": 4855472,
+          "engine": {
+            "usedHeapSize": 4860520,
+            "totalHeapSize": 6426624,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 5000,
+          "phase": "writing",
+          "rss": 65204224,
+          "heapUsed": 5438024,
+          "engine": {
+            "usedHeapSize": 5442080,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 10000,
+          "phase": "writing",
+          "rss": 65204224,
+          "heapUsed": 5808080,
+          "engine": {
+            "usedHeapSize": 5808336,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 15000,
+          "phase": "writing",
+          "rss": 65499136,
+          "heapUsed": 5207032,
+          "engine": {
+            "usedHeapSize": 5207288,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 20000,
+          "phase": "writing",
+          "rss": 66166784,
+          "heapUsed": 5441120,
+          "engine": {
+            "usedHeapSize": 5441376,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 25000,
+          "phase": "writing",
+          "rss": 66416640,
+          "heapUsed": 5226176,
+          "engine": {
+            "usedHeapSize": 5226432,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 30000,
+          "phase": "writing",
+          "rss": 66461696,
+          "heapUsed": 6010680,
+          "engine": {
+            "usedHeapSize": 6010936,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 35000,
+          "phase": "writing",
+          "rss": 66461696,
+          "heapUsed": 5737000,
+          "engine": {
+            "usedHeapSize": 5737256,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 40000,
+          "phase": "writing",
+          "rss": 66461696,
+          "heapUsed": 5462592,
+          "engine": {
+            "usedHeapSize": 5463080,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 45000,
+          "phase": "writing",
+          "rss": 66461696,
+          "heapUsed": 5221968,
+          "engine": {
+            "usedHeapSize": 5222144,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "writing",
+          "rss": 66461696,
+          "heapUsed": 5962600,
+          "engine": {
+            "usedHeapSize": 5963064,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "closed",
+          "rss": 66461696,
+          "heapUsed": 5172528,
+          "engine": {
+            "usedHeapSize": 5172800,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "collected",
+          "rss": 66461696,
+          "heapUsed": 5009456,
+          "engine": {
+            "usedHeapSize": 5009728,
+            "totalHeapSize": 7737344,
+            "externalMemory": 2101405
+          }
+        }
+      ]
+    },
+    {
+      "runtime": "node",
+      "mode": "request-sync",
+      "name": "pino",
+      "round": 1,
+      "samples": [
+        {
+          "records": 0,
+          "phase": "ready",
+          "rss": 59596800,
+          "heapUsed": 5464344,
+          "engine": {
+            "usedHeapSize": 5469424,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 5000,
+          "phase": "writing",
+          "rss": 63037440,
+          "heapUsed": 5790664,
+          "engine": {
+            "usedHeapSize": 5790920,
+            "totalHeapSize": 8785920,
+            "externalMemory": 2502609
+          }
+        },
+        {
+          "records": 10000,
+          "phase": "writing",
+          "rss": 68788224,
+          "heapUsed": 5794456,
+          "engine": {
+            "usedHeapSize": 5794712,
+            "totalHeapSize": 8785920,
+            "externalMemory": 2502609
+          }
+        },
+        {
+          "records": 15000,
+          "phase": "writing",
+          "rss": 68788224,
+          "heapUsed": 6610576,
+          "engine": {
+            "usedHeapSize": 6610832,
+            "totalHeapSize": 8785920,
+            "externalMemory": 2502609
+          }
+        },
+        {
+          "records": 20000,
+          "phase": "writing",
+          "rss": 71270400,
+          "heapUsed": 6162728,
+          "engine": {
+            "usedHeapSize": 6162984,
+            "totalHeapSize": 10883072,
+            "externalMemory": 2633809
+          }
+        },
+        {
+          "records": 25000,
+          "phase": "writing",
+          "rss": 71270400,
+          "heapUsed": 5932184,
+          "engine": {
+            "usedHeapSize": 5932440,
+            "totalHeapSize": 10883072,
+            "externalMemory": 2699409
+          }
+        },
+        {
+          "records": 30000,
+          "phase": "writing",
+          "rss": 71417856,
+          "heapUsed": 7828584,
+          "engine": {
+            "usedHeapSize": 7828840,
+            "totalHeapSize": 10883072,
+            "externalMemory": 2633809
+          }
+        },
+        {
+          "records": 35000,
+          "phase": "writing",
+          "rss": 71417856,
+          "heapUsed": 7661736,
+          "engine": {
+            "usedHeapSize": 7661992,
+            "totalHeapSize": 10883072,
+            "externalMemory": 2633809
+          }
+        },
+        {
+          "records": 40000,
+          "phase": "writing",
+          "rss": 71417856,
+          "heapUsed": 7494632,
+          "engine": {
+            "usedHeapSize": 7495120,
+            "totalHeapSize": 10883072,
+            "externalMemory": 2568209
+          }
+        },
+        {
+          "records": 45000,
+          "phase": "writing",
+          "rss": 71417856,
+          "heapUsed": 7361296,
+          "engine": {
+            "usedHeapSize": 7361472,
+            "totalHeapSize": 10883072,
+            "externalMemory": 2633809
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "writing",
+          "rss": 71417856,
+          "heapUsed": 7163872,
+          "engine": {
+            "usedHeapSize": 7164336,
+            "totalHeapSize": 10883072,
+            "externalMemory": 2568209
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "closed",
+          "rss": 71417856,
+          "heapUsed": 7181232,
+          "engine": {
+            "usedHeapSize": 7181504,
+            "totalHeapSize": 10883072,
+            "externalMemory": 2568209
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "collected",
+          "rss": 71417856,
+          "heapUsed": 5617776,
+          "engine": {
+            "usedHeapSize": 5618048,
+            "totalHeapSize": 10883072,
+            "externalMemory": 2568209
+          }
+        }
+      ]
+    },
+    {
+      "runtime": "node",
+      "mode": "request-sync",
+      "name": "ndjson-log",
+      "round": 2,
+      "samples": [
+        {
+          "records": 0,
+          "phase": "ready",
+          "rss": 55828480,
+          "heapUsed": 4855472,
+          "engine": {
+            "usedHeapSize": 4860520,
+            "totalHeapSize": 6426624,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 5000,
+          "phase": "writing",
+          "rss": 65413120,
+          "heapUsed": 5434440,
+          "engine": {
+            "usedHeapSize": 5434696,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 10000,
+          "phase": "writing",
+          "rss": 65413120,
+          "heapUsed": 5804536,
+          "engine": {
+            "usedHeapSize": 5804792,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 15000,
+          "phase": "writing",
+          "rss": 65413120,
+          "heapUsed": 5171432,
+          "engine": {
+            "usedHeapSize": 5171688,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 20000,
+          "phase": "writing",
+          "rss": 66097152,
+          "heapUsed": 5408168,
+          "engine": {
+            "usedHeapSize": 5408424,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 25000,
+          "phase": "writing",
+          "rss": 67276800,
+          "heapUsed": 5103472,
+          "engine": {
+            "usedHeapSize": 5103728,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 30000,
+          "phase": "writing",
+          "rss": 66064384,
+          "heapUsed": 5908160,
+          "engine": {
+            "usedHeapSize": 5908416,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 35000,
+          "phase": "writing",
+          "rss": 66064384,
+          "heapUsed": 5632784,
+          "engine": {
+            "usedHeapSize": 5633040,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 40000,
+          "phase": "writing",
+          "rss": 66064384,
+          "heapUsed": 5358008,
+          "engine": {
+            "usedHeapSize": 5358496,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 45000,
+          "phase": "writing",
+          "rss": 66064384,
+          "heapUsed": 6100760,
+          "engine": {
+            "usedHeapSize": 6100936,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "writing",
+          "rss": 66064384,
+          "heapUsed": 5825688,
+          "engine": {
+            "usedHeapSize": 5826152,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "closed",
+          "rss": 66064384,
+          "heapUsed": 5841776,
+          "engine": {
+            "usedHeapSize": 5842048,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "collected",
+          "rss": 66064384,
+          "heapUsed": 5005976,
+          "engine": {
+            "usedHeapSize": 5006248,
+            "totalHeapSize": 7737344,
+            "externalMemory": 2101405
+          }
+        }
+      ]
+    },
+    {
+      "runtime": "node",
+      "mode": "request-sync",
+      "name": "pino",
+      "round": 2,
+      "samples": [
+        {
+          "records": 0,
+          "phase": "ready",
+          "rss": 59793408,
+          "heapUsed": 5464344,
+          "engine": {
+            "usedHeapSize": 5469424,
+            "totalHeapSize": 7999488,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 5000,
+          "phase": "writing",
+          "rss": 63119360,
+          "heapUsed": 5857864,
+          "engine": {
+            "usedHeapSize": 5858120,
+            "totalHeapSize": 9048064,
+            "externalMemory": 2568209
+          }
+        },
+        {
+          "records": 10000,
+          "phase": "writing",
+          "rss": 69038080,
+          "heapUsed": 5763584,
+          "engine": {
+            "usedHeapSize": 5763840,
+            "totalHeapSize": 9048064,
+            "externalMemory": 2502609
+          }
+        },
+        {
+          "records": 15000,
+          "phase": "writing",
+          "rss": 69038080,
+          "heapUsed": 6709544,
+          "engine": {
+            "usedHeapSize": 6709800,
+            "totalHeapSize": 9048064,
+            "externalMemory": 2502609
+          }
+        },
+        {
+          "records": 20000,
+          "phase": "writing",
+          "rss": 72298496,
+          "heapUsed": 6216544,
+          "engine": {
+            "usedHeapSize": 6216800,
+            "totalHeapSize": 11145216,
+            "externalMemory": 2633809
+          }
+        },
+        {
+          "records": 25000,
+          "phase": "writing",
+          "rss": 72298496,
+          "heapUsed": 6049512,
+          "engine": {
+            "usedHeapSize": 6049768,
+            "totalHeapSize": 11145216,
+            "externalMemory": 2502609
+          }
+        },
+        {
+          "records": 30000,
+          "phase": "writing",
+          "rss": 72298496,
+          "heapUsed": 5817752,
+          "engine": {
+            "usedHeapSize": 5818008,
+            "totalHeapSize": 11145216,
+            "externalMemory": 2633809
+          }
+        },
+        {
+          "records": 35000,
+          "phase": "writing",
+          "rss": 72298496,
+          "heapUsed": 7649744,
+          "engine": {
+            "usedHeapSize": 7650000,
+            "totalHeapSize": 11145216,
+            "externalMemory": 2633809
+          }
+        },
+        {
+          "records": 40000,
+          "phase": "writing",
+          "rss": 72298496,
+          "heapUsed": 7482640,
+          "engine": {
+            "usedHeapSize": 7483128,
+            "totalHeapSize": 11145216,
+            "externalMemory": 2568209
+          }
+        },
+        {
+          "records": 45000,
+          "phase": "writing",
+          "rss": 72298496,
+          "heapUsed": 7284944,
+          "engine": {
+            "usedHeapSize": 7285120,
+            "totalHeapSize": 11145216,
+            "externalMemory": 2633809
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "writing",
+          "rss": 72298496,
+          "heapUsed": 7118504,
+          "engine": {
+            "usedHeapSize": 7118968,
+            "totalHeapSize": 11145216,
+            "externalMemory": 2568209
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "closed",
+          "rss": 72298496,
+          "heapUsed": 7135864,
+          "engine": {
+            "usedHeapSize": 7136136,
+            "totalHeapSize": 11145216,
+            "externalMemory": 2568209
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "collected",
+          "rss": 72298496,
+          "heapUsed": 5617776,
+          "engine": {
+            "usedHeapSize": 5618048,
+            "totalHeapSize": 10883072,
+            "externalMemory": 2568209
+          }
+        }
+      ]
+    },
+    {
+      "runtime": "node",
+      "mode": "request-sync",
+      "name": "ndjson-log",
+      "round": 3,
+      "samples": [
+        {
+          "records": 0,
+          "phase": "ready",
+          "rss": 55459840,
+          "heapUsed": 4855472,
+          "engine": {
+            "usedHeapSize": 4860520,
+            "totalHeapSize": 6688768,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 5000,
+          "phase": "writing",
+          "rss": 65150976,
+          "heapUsed": 5473840,
+          "engine": {
+            "usedHeapSize": 5474096,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 10000,
+          "phase": "writing",
+          "rss": 65150976,
+          "heapUsed": 5843840,
+          "engine": {
+            "usedHeapSize": 5844096,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 15000,
+          "phase": "writing",
+          "rss": 65445888,
+          "heapUsed": 5275184,
+          "engine": {
+            "usedHeapSize": 5275440,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 20000,
+          "phase": "writing",
+          "rss": 66494464,
+          "heapUsed": 5555192,
+          "engine": {
+            "usedHeapSize": 5555448,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 25000,
+          "phase": "writing",
+          "rss": 66375680,
+          "heapUsed": 5373456,
+          "engine": {
+            "usedHeapSize": 5373712,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 30000,
+          "phase": "writing",
+          "rss": 66523136,
+          "heapUsed": 5142536,
+          "engine": {
+            "usedHeapSize": 5142792,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 35000,
+          "phase": "writing",
+          "rss": 66523136,
+          "heapUsed": 5915544,
+          "engine": {
+            "usedHeapSize": 5915800,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 40000,
+          "phase": "writing",
+          "rss": 66523136,
+          "heapUsed": 5705752,
+          "engine": {
+            "usedHeapSize": 5706240,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 45000,
+          "phase": "writing",
+          "rss": 66523136,
+          "heapUsed": 5432760,
+          "engine": {
+            "usedHeapSize": 5432936,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "writing",
+          "rss": 66523136,
+          "heapUsed": 5158088,
+          "engine": {
+            "usedHeapSize": 5158552,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "closed",
+          "rss": 66523136,
+          "heapUsed": 5174232,
+          "engine": {
+            "usedHeapSize": 5174504,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "collected",
+          "rss": 66523136,
+          "heapUsed": 5011448,
+          "engine": {
+            "usedHeapSize": 5011720,
+            "totalHeapSize": 7737344,
+            "externalMemory": 2101405
+          }
+        }
+      ]
+    },
+    {
+      "runtime": "node",
+      "mode": "request-sync",
+      "name": "pino",
+      "round": 3,
+      "samples": [
+        {
+          "records": 0,
+          "phase": "ready",
+          "rss": 59535360,
+          "heapUsed": 5463216,
+          "engine": {
+            "usedHeapSize": 5468296,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 5000,
+          "phase": "writing",
+          "rss": 62533632,
+          "heapUsed": 5733472,
+          "engine": {
+            "usedHeapSize": 5733728,
+            "totalHeapSize": 8785920,
+            "externalMemory": 2502609
+          }
+        },
+        {
+          "records": 10000,
+          "phase": "writing",
+          "rss": 68071424,
+          "heapUsed": 6624968,
+          "engine": {
+            "usedHeapSize": 6625224,
+            "totalHeapSize": 8785920,
+            "externalMemory": 2568209
+          }
+        },
+        {
+          "records": 15000,
+          "phase": "writing",
+          "rss": 68071424,
+          "heapUsed": 6457184,
+          "engine": {
+            "usedHeapSize": 6457440,
+            "totalHeapSize": 8785920,
+            "externalMemory": 2502609
+          }
+        },
+        {
+          "records": 20000,
+          "phase": "writing",
+          "rss": 70328320,
+          "heapUsed": 5947432,
+          "engine": {
+            "usedHeapSize": 5947688,
+            "totalHeapSize": 10883072,
+            "externalMemory": 2633809
+          }
+        },
+        {
+          "records": 25000,
+          "phase": "writing",
+          "rss": 70328320,
+          "heapUsed": 7845608,
+          "engine": {
+            "usedHeapSize": 7845864,
+            "totalHeapSize": 10883072,
+            "externalMemory": 2633809
+          }
+        },
+        {
+          "records": 30000,
+          "phase": "writing",
+          "rss": 70328320,
+          "heapUsed": 7646264,
+          "engine": {
+            "usedHeapSize": 7646520,
+            "totalHeapSize": 10883072,
+            "externalMemory": 2633809
+          }
+        },
+        {
+          "records": 35000,
+          "phase": "writing",
+          "rss": 70328320,
+          "heapUsed": 7479528,
+          "engine": {
+            "usedHeapSize": 7479784,
+            "totalHeapSize": 10883072,
+            "externalMemory": 2633809
+          }
+        },
+        {
+          "records": 40000,
+          "phase": "writing",
+          "rss": 70328320,
+          "heapUsed": 7247920,
+          "engine": {
+            "usedHeapSize": 7248408,
+            "totalHeapSize": 10883072,
+            "externalMemory": 2568209
+          }
+        },
+        {
+          "records": 45000,
+          "phase": "writing",
+          "rss": 70328320,
+          "heapUsed": 7050048,
+          "engine": {
+            "usedHeapSize": 7050224,
+            "totalHeapSize": 10883072,
+            "externalMemory": 2568209
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "writing",
+          "rss": 70328320,
+          "heapUsed": 6820352,
+          "engine": {
+            "usedHeapSize": 6820816,
+            "totalHeapSize": 10883072,
+            "externalMemory": 2568209
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "closed",
+          "rss": 70328320,
+          "heapUsed": 6837712,
+          "engine": {
+            "usedHeapSize": 6837984,
+            "totalHeapSize": 10883072,
+            "externalMemory": 2568209
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "collected",
+          "rss": 70328320,
+          "heapUsed": 5618176,
+          "engine": {
+            "usedHeapSize": 5618448,
+            "totalHeapSize": 10883072,
+            "externalMemory": 2568209
+          }
+        }
+      ]
+    },
+    {
+      "runtime": "node",
+      "mode": "request-sync",
+      "name": "ndjson-log",
+      "round": 4,
+      "samples": [
+        {
+          "records": 0,
+          "phase": "ready",
+          "rss": 55496704,
+          "heapUsed": 4855472,
+          "engine": {
+            "usedHeapSize": 4860520,
+            "totalHeapSize": 6688768,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 5000,
+          "phase": "writing",
+          "rss": 65241088,
+          "heapUsed": 5466888,
+          "engine": {
+            "usedHeapSize": 5467144,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 10000,
+          "phase": "writing",
+          "rss": 65241088,
+          "heapUsed": 5869672,
+          "engine": {
+            "usedHeapSize": 5869928,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 15000,
+          "phase": "writing",
+          "rss": 65241088,
+          "heapUsed": 5301224,
+          "engine": {
+            "usedHeapSize": 5301480,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 20000,
+          "phase": "writing",
+          "rss": 66228224,
+          "heapUsed": 5649992,
+          "engine": {
+            "usedHeapSize": 5657976,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 25000,
+          "phase": "writing",
+          "rss": 65957888,
+          "heapUsed": 5436384,
+          "engine": {
+            "usedHeapSize": 5436640,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 30000,
+          "phase": "writing",
+          "rss": 66105344,
+          "heapUsed": 5237616,
+          "engine": {
+            "usedHeapSize": 5237872,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 35000,
+          "phase": "writing",
+          "rss": 66105344,
+          "heapUsed": 5978800,
+          "engine": {
+            "usedHeapSize": 5979056,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 40000,
+          "phase": "writing",
+          "rss": 66105344,
+          "heapUsed": 5704784,
+          "engine": {
+            "usedHeapSize": 5705272,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 45000,
+          "phase": "writing",
+          "rss": 66105344,
+          "heapUsed": 5432072,
+          "engine": {
+            "usedHeapSize": 5432248,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "writing",
+          "rss": 66105344,
+          "heapUsed": 5156792,
+          "engine": {
+            "usedHeapSize": 5157256,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "closed",
+          "rss": 66105344,
+          "heapUsed": 5172936,
+          "engine": {
+            "usedHeapSize": 5173208,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "collected",
+          "rss": 66105344,
+          "heapUsed": 5005736,
+          "engine": {
+            "usedHeapSize": 5006008,
+            "totalHeapSize": 7737344,
+            "externalMemory": 2101405
+          }
+        }
+      ]
+    },
+    {
+      "runtime": "node",
+      "mode": "request-sync",
+      "name": "pino",
+      "round": 4,
+      "samples": [
+        {
+          "records": 0,
+          "phase": "ready",
+          "rss": 59846656,
+          "heapUsed": 5464488,
+          "engine": {
+            "usedHeapSize": 5469568,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 5000,
+          "phase": "writing",
+          "rss": 63188992,
+          "heapUsed": 5829248,
+          "engine": {
+            "usedHeapSize": 5829504,
+            "totalHeapSize": 8785920,
+            "externalMemory": 2502609
+          }
+        },
+        {
+          "records": 10000,
+          "phase": "writing",
+          "rss": 68861952,
+          "heapUsed": 5704936,
+          "engine": {
+            "usedHeapSize": 5705192,
+            "totalHeapSize": 8785920,
+            "externalMemory": 2568209
+          }
+        },
+        {
+          "records": 15000,
+          "phase": "writing",
+          "rss": 68861952,
+          "heapUsed": 6521576,
+          "engine": {
+            "usedHeapSize": 6521832,
+            "totalHeapSize": 8785920,
+            "externalMemory": 2502609
+          }
+        },
+        {
+          "records": 20000,
+          "phase": "writing",
+          "rss": 71401472,
+          "heapUsed": 6049000,
+          "engine": {
+            "usedHeapSize": 6049256,
+            "totalHeapSize": 10883072,
+            "externalMemory": 2633809
+          }
+        },
+        {
+          "records": 25000,
+          "phase": "writing",
+          "rss": 71401472,
+          "heapUsed": 5852496,
+          "engine": {
+            "usedHeapSize": 5852752,
+            "totalHeapSize": 10883072,
+            "externalMemory": 2633809
+          }
+        },
+        {
+          "records": 30000,
+          "phase": "writing",
+          "rss": 71401472,
+          "heapUsed": 7684376,
+          "engine": {
+            "usedHeapSize": 7684632,
+            "totalHeapSize": 10883072,
+            "externalMemory": 2633809
+          }
+        },
+        {
+          "records": 35000,
+          "phase": "writing",
+          "rss": 71401472,
+          "heapUsed": 7420744,
+          "engine": {
+            "usedHeapSize": 7421000,
+            "totalHeapSize": 10883072,
+            "externalMemory": 2633809
+          }
+        },
+        {
+          "records": 40000,
+          "phase": "writing",
+          "rss": 71401472,
+          "heapUsed": 7221384,
+          "engine": {
+            "usedHeapSize": 7221872,
+            "totalHeapSize": 10883072,
+            "externalMemory": 2568209
+          }
+        },
+        {
+          "records": 45000,
+          "phase": "writing",
+          "rss": 71401472,
+          "heapUsed": 7023512,
+          "engine": {
+            "usedHeapSize": 7023688,
+            "totalHeapSize": 10883072,
+            "externalMemory": 2568209
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "writing",
+          "rss": 71401472,
+          "heapUsed": 6793808,
+          "engine": {
+            "usedHeapSize": 6794272,
+            "totalHeapSize": 10883072,
+            "externalMemory": 2568209
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "closed",
+          "rss": 71548928,
+          "heapUsed": 6811168,
+          "engine": {
+            "usedHeapSize": 6811440,
+            "totalHeapSize": 10883072,
+            "externalMemory": 2568209
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "collected",
+          "rss": 71548928,
+          "heapUsed": 5618040,
+          "engine": {
+            "usedHeapSize": 5618312,
+            "totalHeapSize": 10883072,
+            "externalMemory": 2568209
+          }
+        }
+      ]
+    },
+    {
+      "runtime": "node",
+      "mode": "request-buffered",
+      "name": "ndjson-log",
+      "round": 0,
+      "samples": [
+        {
+          "records": 0,
+          "phase": "ready",
+          "rss": 55345152,
+          "heapUsed": 4855472,
+          "engine": {
+            "usedHeapSize": 4860520,
+            "totalHeapSize": 6426624,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 5000,
+          "phase": "writing",
+          "rss": 65388544,
+          "heapUsed": 5994128,
+          "engine": {
+            "usedHeapSize": 5994384,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 10000,
+          "phase": "writing",
+          "rss": 65388544,
+          "heapUsed": 5829480,
+          "engine": {
+            "usedHeapSize": 5829736,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 15000,
+          "phase": "writing",
+          "rss": 66506752,
+          "heapUsed": 5726576,
+          "engine": {
+            "usedHeapSize": 5726832,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 20000,
+          "phase": "writing",
+          "rss": 67244032,
+          "heapUsed": 5546296,
+          "engine": {
+            "usedHeapSize": 5546552,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 25000,
+          "phase": "writing",
+          "rss": 67039232,
+          "heapUsed": 5396576,
+          "engine": {
+            "usedHeapSize": 5396832,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 30000,
+          "phase": "writing",
+          "rss": 67379200,
+          "heapUsed": 6294688,
+          "engine": {
+            "usedHeapSize": 6294944,
+            "totalHeapSize": 8523776,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 35000,
+          "phase": "writing",
+          "rss": 67379200,
+          "heapUsed": 6145280,
+          "engine": {
+            "usedHeapSize": 6145536,
+            "totalHeapSize": 8523776,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 40000,
+          "phase": "writing",
+          "rss": 67379200,
+          "heapUsed": 5975304,
+          "engine": {
+            "usedHeapSize": 5975792,
+            "totalHeapSize": 8523776,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 45000,
+          "phase": "writing",
+          "rss": 67379200,
+          "heapUsed": 5795384,
+          "engine": {
+            "usedHeapSize": 5795560,
+            "totalHeapSize": 8523776,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "writing",
+          "rss": 67379200,
+          "heapUsed": 5556096,
+          "engine": {
+            "usedHeapSize": 5556560,
+            "totalHeapSize": 8523776,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "closed",
+          "rss": 67379200,
+          "heapUsed": 5575384,
+          "engine": {
+            "usedHeapSize": 5575656,
+            "totalHeapSize": 8523776,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "collected",
+          "rss": 67526656,
+          "heapUsed": 5111488,
+          "engine": {
+            "usedHeapSize": 5111760,
+            "totalHeapSize": 7999488,
+            "externalMemory": 2101405
+          }
+        }
+      ]
+    },
+    {
+      "runtime": "node",
+      "mode": "request-buffered",
+      "name": "pino",
+      "round": 0,
+      "samples": [
+        {
+          "records": 0,
+          "phase": "ready",
+          "rss": 59498496,
+          "heapUsed": 5472576,
+          "engine": {
+            "usedHeapSize": 5477656,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 5000,
+          "phase": "writing",
+          "rss": 64512000,
+          "heapUsed": 6696608,
+          "engine": {
+            "usedHeapSize": 6696864,
+            "totalHeapSize": 11669504,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 10000,
+          "phase": "writing",
+          "rss": 75137024,
+          "heapUsed": 11016352,
+          "engine": {
+            "usedHeapSize": 11016608,
+            "totalHeapSize": 16912384,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 15000,
+          "phase": "writing",
+          "rss": 75874304,
+          "heapUsed": 9414472,
+          "engine": {
+            "usedHeapSize": 9414728,
+            "totalHeapSize": 17960960,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 20000,
+          "phase": "writing",
+          "rss": 85254144,
+          "heapUsed": 15505400,
+          "engine": {
+            "usedHeapSize": 15505656,
+            "totalHeapSize": 27398144,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 25000,
+          "phase": "writing",
+          "rss": 86286336,
+          "heapUsed": 17619136,
+          "engine": {
+            "usedHeapSize": 17619392,
+            "totalHeapSize": 27922432,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 30000,
+          "phase": "writing",
+          "rss": 87318528,
+          "heapUsed": 19551408,
+          "engine": {
+            "usedHeapSize": 19551664,
+            "totalHeapSize": 28971008,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 35000,
+          "phase": "writing",
+          "rss": 88203264,
+          "heapUsed": 13460360,
+          "engine": {
+            "usedHeapSize": 13460616,
+            "totalHeapSize": 30019584,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 40000,
+          "phase": "writing",
+          "rss": 105897984,
+          "heapUsed": 15303344,
+          "engine": {
+            "usedHeapSize": 15303832,
+            "totalHeapSize": 47583232,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 45000,
+          "phase": "writing",
+          "rss": 106930176,
+          "heapUsed": 17381976,
+          "engine": {
+            "usedHeapSize": 17382152,
+            "totalHeapSize": 48631808,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "writing",
+          "rss": 108257280,
+          "heapUsed": 18611008,
+          "engine": {
+            "usedHeapSize": 18614656,
+            "totalHeapSize": 49680384,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "closed",
+          "rss": 119169024,
+          "heapUsed": 19310968,
+          "engine": {
+            "usedHeapSize": 19311376,
+            "totalHeapSize": 49942528,
+            "externalMemory": 12211409
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "collected",
+          "rss": 119169024,
+          "heapUsed": 5626632,
+          "engine": {
+            "usedHeapSize": 5626904,
+            "totalHeapSize": 37883904,
+            "externalMemory": 12211409
+          }
+        }
+      ]
+    },
+    {
+      "runtime": "node",
+      "mode": "request-buffered",
+      "name": "ndjson-log",
+      "round": 1,
+      "samples": [
+        {
+          "records": 0,
+          "phase": "ready",
+          "rss": 55439360,
+          "heapUsed": 4855408,
+          "engine": {
+            "usedHeapSize": 4860456,
+            "totalHeapSize": 6688768,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 5000,
+          "phase": "writing",
+          "rss": 64954368,
+          "heapUsed": 5938136,
+          "engine": {
+            "usedHeapSize": 5938392,
+            "totalHeapSize": 8523776,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 10000,
+          "phase": "writing",
+          "rss": 64954368,
+          "heapUsed": 5842904,
+          "engine": {
+            "usedHeapSize": 5843160,
+            "totalHeapSize": 8785920,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 15000,
+          "phase": "writing",
+          "rss": 66428928,
+          "heapUsed": 5786144,
+          "engine": {
+            "usedHeapSize": 5786400,
+            "totalHeapSize": 8785920,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 20000,
+          "phase": "writing",
+          "rss": 67510272,
+          "heapUsed": 5626560,
+          "engine": {
+            "usedHeapSize": 5626816,
+            "totalHeapSize": 8785920,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 25000,
+          "phase": "writing",
+          "rss": 67653632,
+          "heapUsed": 5476048,
+          "engine": {
+            "usedHeapSize": 5476304,
+            "totalHeapSize": 8785920,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 30000,
+          "phase": "writing",
+          "rss": 67887104,
+          "heapUsed": 6355144,
+          "engine": {
+            "usedHeapSize": 6355400,
+            "totalHeapSize": 8785920,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 35000,
+          "phase": "writing",
+          "rss": 67887104,
+          "heapUsed": 6144360,
+          "engine": {
+            "usedHeapSize": 6144616,
+            "totalHeapSize": 8785920,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 40000,
+          "phase": "writing",
+          "rss": 67887104,
+          "heapUsed": 5974440,
+          "engine": {
+            "usedHeapSize": 5974928,
+            "totalHeapSize": 8785920,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 45000,
+          "phase": "writing",
+          "rss": 68034560,
+          "heapUsed": 5807760,
+          "engine": {
+            "usedHeapSize": 5807936,
+            "totalHeapSize": 8785920,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "writing",
+          "rss": 68034560,
+          "heapUsed": 5665592,
+          "engine": {
+            "usedHeapSize": 5666056,
+            "totalHeapSize": 8785920,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "closed",
+          "rss": 68034560,
+          "heapUsed": 5684880,
+          "engine": {
+            "usedHeapSize": 5685152,
+            "totalHeapSize": 8785920,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "collected",
+          "rss": 68034560,
+          "heapUsed": 5111152,
+          "engine": {
+            "usedHeapSize": 5111424,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        }
+      ]
+    },
+    {
+      "runtime": "node",
+      "mode": "request-buffered",
+      "name": "pino",
+      "round": 1,
+      "samples": [
+        {
+          "records": 0,
+          "phase": "ready",
+          "rss": 59899904,
+          "heapUsed": 5471360,
+          "engine": {
+            "usedHeapSize": 5476440,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 5000,
+          "phase": "writing",
+          "rss": 64176128,
+          "heapUsed": 6843736,
+          "engine": {
+            "usedHeapSize": 6843992,
+            "totalHeapSize": 11931648,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 10000,
+          "phase": "writing",
+          "rss": 74723328,
+          "heapUsed": 9163664,
+          "engine": {
+            "usedHeapSize": 9163920,
+            "totalHeapSize": 17174528,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 15000,
+          "phase": "writing",
+          "rss": 75608064,
+          "heapUsed": 11561960,
+          "engine": {
+            "usedHeapSize": 11562216,
+            "totalHeapSize": 17960960,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 20000,
+          "phase": "writing",
+          "rss": 85602304,
+          "heapUsed": 9653320,
+          "engine": {
+            "usedHeapSize": 9653576,
+            "totalHeapSize": 27398144,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 25000,
+          "phase": "writing",
+          "rss": 86634496,
+          "heapUsed": 11846424,
+          "engine": {
+            "usedHeapSize": 11846680,
+            "totalHeapSize": 28446720,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 30000,
+          "phase": "writing",
+          "rss": 87519232,
+          "heapUsed": 13866464,
+          "engine": {
+            "usedHeapSize": 13866720,
+            "totalHeapSize": 29233152,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 35000,
+          "phase": "writing",
+          "rss": 88403968,
+          "heapUsed": 15832280,
+          "engine": {
+            "usedHeapSize": 15832536,
+            "totalHeapSize": 30281728,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 40000,
+          "phase": "writing",
+          "rss": 106098688,
+          "heapUsed": 17646360,
+          "engine": {
+            "usedHeapSize": 17646848,
+            "totalHeapSize": 47845376,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 45000,
+          "phase": "writing",
+          "rss": 107130880,
+          "heapUsed": 19647688,
+          "engine": {
+            "usedHeapSize": 19647864,
+            "totalHeapSize": 48893952,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "writing",
+          "rss": 108310528,
+          "heapUsed": 20916728,
+          "engine": {
+            "usedHeapSize": 20920376,
+            "totalHeapSize": 49680384,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "closed",
+          "rss": 118829056,
+          "heapUsed": 21617944,
+          "engine": {
+            "usedHeapSize": 21618352,
+            "totalHeapSize": 49680384,
+            "externalMemory": 12211409
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "collected",
+          "rss": 118829056,
+          "heapUsed": 5627880,
+          "engine": {
+            "usedHeapSize": 5628152,
+            "totalHeapSize": 37883904,
+            "externalMemory": 12211409
+          }
+        }
+      ]
+    },
+    {
+      "runtime": "node",
+      "mode": "request-buffered",
+      "name": "ndjson-log",
+      "round": 2,
+      "samples": [
+        {
+          "records": 0,
+          "phase": "ready",
+          "rss": 55734272,
+          "heapUsed": 4855472,
+          "engine": {
+            "usedHeapSize": 4860520,
+            "totalHeapSize": 6426624,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 5000,
+          "phase": "writing",
+          "rss": 64630784,
+          "heapUsed": 5966464,
+          "engine": {
+            "usedHeapSize": 5966720,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 10000,
+          "phase": "writing",
+          "rss": 64630784,
+          "heapUsed": 5872240,
+          "engine": {
+            "usedHeapSize": 5872496,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 15000,
+          "phase": "writing",
+          "rss": 65716224,
+          "heapUsed": 5825328,
+          "engine": {
+            "usedHeapSize": 5825584,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 20000,
+          "phase": "writing",
+          "rss": 67190784,
+          "heapUsed": 5667304,
+          "engine": {
+            "usedHeapSize": 5667560,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 25000,
+          "phase": "writing",
+          "rss": 67371008,
+          "heapUsed": 5537328,
+          "engine": {
+            "usedHeapSize": 5537584,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 30000,
+          "phase": "writing",
+          "rss": 66637824,
+          "heapUsed": 6416352,
+          "engine": {
+            "usedHeapSize": 6416608,
+            "totalHeapSize": 8523776,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 35000,
+          "phase": "writing",
+          "rss": 66637824,
+          "heapUsed": 6185752,
+          "engine": {
+            "usedHeapSize": 6186008,
+            "totalHeapSize": 8523776,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 40000,
+          "phase": "writing",
+          "rss": 66637824,
+          "heapUsed": 5994280,
+          "engine": {
+            "usedHeapSize": 5994768,
+            "totalHeapSize": 8523776,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 45000,
+          "phase": "writing",
+          "rss": 66637824,
+          "heapUsed": 5877688,
+          "engine": {
+            "usedHeapSize": 5877864,
+            "totalHeapSize": 8523776,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "writing",
+          "rss": 66637824,
+          "heapUsed": 5697992,
+          "engine": {
+            "usedHeapSize": 5698456,
+            "totalHeapSize": 8523776,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "closed",
+          "rss": 66785280,
+          "heapUsed": 5717280,
+          "engine": {
+            "usedHeapSize": 5717552,
+            "totalHeapSize": 8523776,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "collected",
+          "rss": 66932736,
+          "heapUsed": 5111152,
+          "engine": {
+            "usedHeapSize": 5111424,
+            "totalHeapSize": 7999488,
+            "externalMemory": 2101405
+          }
+        }
+      ]
+    },
+    {
+      "runtime": "node",
+      "mode": "request-buffered",
+      "name": "pino",
+      "round": 2,
+      "samples": [
+        {
+          "records": 0,
+          "phase": "ready",
+          "rss": 59559936,
+          "heapUsed": 5472512,
+          "engine": {
+            "usedHeapSize": 5477592,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 5000,
+          "phase": "writing",
+          "rss": 63836160,
+          "heapUsed": 8527624,
+          "engine": {
+            "usedHeapSize": 8527880,
+            "totalHeapSize": 11669504,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 10000,
+          "phase": "writing",
+          "rss": 74604544,
+          "heapUsed": 8935288,
+          "engine": {
+            "usedHeapSize": 8935544,
+            "totalHeapSize": 16912384,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 15000,
+          "phase": "writing",
+          "rss": 75489280,
+          "heapUsed": 11216720,
+          "engine": {
+            "usedHeapSize": 11216976,
+            "totalHeapSize": 17698816,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 20000,
+          "phase": "writing",
+          "rss": 85057536,
+          "heapUsed": 17304768,
+          "engine": {
+            "usedHeapSize": 17305024,
+            "totalHeapSize": 27136000,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 25000,
+          "phase": "writing",
+          "rss": 86089728,
+          "heapUsed": 11410144,
+          "engine": {
+            "usedHeapSize": 11410400,
+            "totalHeapSize": 28184576,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 30000,
+          "phase": "writing",
+          "rss": 86974464,
+          "heapUsed": 13358232,
+          "engine": {
+            "usedHeapSize": 13358488,
+            "totalHeapSize": 29233152,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 35000,
+          "phase": "writing",
+          "rss": 87859200,
+          "heapUsed": 15293568,
+          "engine": {
+            "usedHeapSize": 15293824,
+            "totalHeapSize": 30019584,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 40000,
+          "phase": "writing",
+          "rss": 105553920,
+          "heapUsed": 16991056,
+          "engine": {
+            "usedHeapSize": 16991544,
+            "totalHeapSize": 47583232,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 45000,
+          "phase": "writing",
+          "rss": 106586112,
+          "heapUsed": 19033464,
+          "engine": {
+            "usedHeapSize": 19033640,
+            "totalHeapSize": 48631808,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "writing",
+          "rss": 107765760,
+          "heapUsed": 20429112,
+          "engine": {
+            "usedHeapSize": 20432760,
+            "totalHeapSize": 49680384,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "closed",
+          "rss": 118722560,
+          "heapUsed": 21130392,
+          "engine": {
+            "usedHeapSize": 21130800,
+            "totalHeapSize": 49942528,
+            "externalMemory": 12211409
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "collected",
+          "rss": 118722560,
+          "heapUsed": 5627640,
+          "engine": {
+            "usedHeapSize": 5627912,
+            "totalHeapSize": 38932480,
+            "externalMemory": 12211409
+          }
+        }
+      ]
+    },
+    {
+      "runtime": "node",
+      "mode": "request-buffered",
+      "name": "ndjson-log",
+      "round": 3,
+      "samples": [
+        {
+          "records": 0,
+          "phase": "ready",
+          "rss": 55615488,
+          "heapUsed": 4855472,
+          "engine": {
+            "usedHeapSize": 4860520,
+            "totalHeapSize": 6950912,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 5000,
+          "phase": "writing",
+          "rss": 65269760,
+          "heapUsed": 5966576,
+          "engine": {
+            "usedHeapSize": 5966832,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 10000,
+          "phase": "writing",
+          "rss": 65564672,
+          "heapUsed": 5779656,
+          "engine": {
+            "usedHeapSize": 5779912,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 15000,
+          "phase": "writing",
+          "rss": 67334144,
+          "heapUsed": 5707216,
+          "engine": {
+            "usedHeapSize": 5707472,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 20000,
+          "phase": "writing",
+          "rss": 68071424,
+          "heapUsed": 5546856,
+          "engine": {
+            "usedHeapSize": 5547112,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 25000,
+          "phase": "writing",
+          "rss": 68513792,
+          "heapUsed": 5378048,
+          "engine": {
+            "usedHeapSize": 5378304,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 30000,
+          "phase": "writing",
+          "rss": 68231168,
+          "heapUsed": 6215744,
+          "engine": {
+            "usedHeapSize": 6216000,
+            "totalHeapSize": 8523776,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 35000,
+          "phase": "writing",
+          "rss": 68231168,
+          "heapUsed": 6045840,
+          "engine": {
+            "usedHeapSize": 6046096,
+            "totalHeapSize": 8523776,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 40000,
+          "phase": "writing",
+          "rss": 68378624,
+          "heapUsed": 5857712,
+          "engine": {
+            "usedHeapSize": 5858200,
+            "totalHeapSize": 8523776,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 45000,
+          "phase": "writing",
+          "rss": 68378624,
+          "heapUsed": 5646864,
+          "engine": {
+            "usedHeapSize": 5647040,
+            "totalHeapSize": 8523776,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "writing",
+          "rss": 68378624,
+          "heapUsed": 6460128,
+          "engine": {
+            "usedHeapSize": 6460592,
+            "totalHeapSize": 8523776,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "closed",
+          "rss": 68378624,
+          "heapUsed": 5567680,
+          "engine": {
+            "usedHeapSize": 5567952,
+            "totalHeapSize": 8523776,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "collected",
+          "rss": 68378624,
+          "heapUsed": 5111488,
+          "engine": {
+            "usedHeapSize": 5111760,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        }
+      ]
+    },
+    {
+      "runtime": "node",
+      "mode": "request-buffered",
+      "name": "pino",
+      "round": 3,
+      "samples": [
+        {
+          "records": 0,
+          "phase": "ready",
+          "rss": 59613184,
+          "heapUsed": 5472536,
+          "engine": {
+            "usedHeapSize": 5477616,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 5000,
+          "phase": "writing",
+          "rss": 64184320,
+          "heapUsed": 8571816,
+          "engine": {
+            "usedHeapSize": 8572072,
+            "totalHeapSize": 11669504,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 10000,
+          "phase": "writing",
+          "rss": 74825728,
+          "heapUsed": 9018160,
+          "engine": {
+            "usedHeapSize": 9018416,
+            "totalHeapSize": 16912384,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 15000,
+          "phase": "writing",
+          "rss": 76005376,
+          "heapUsed": 11333256,
+          "engine": {
+            "usedHeapSize": 11333512,
+            "totalHeapSize": 17960960,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 20000,
+          "phase": "writing",
+          "rss": 85659648,
+          "heapUsed": 17351712,
+          "engine": {
+            "usedHeapSize": 17351968,
+            "totalHeapSize": 27136000,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 25000,
+          "phase": "writing",
+          "rss": 86691840,
+          "heapUsed": 11409824,
+          "engine": {
+            "usedHeapSize": 11410080,
+            "totalHeapSize": 28184576,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 30000,
+          "phase": "writing",
+          "rss": 87724032,
+          "heapUsed": 13357912,
+          "engine": {
+            "usedHeapSize": 13358168,
+            "totalHeapSize": 29233152,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 35000,
+          "phase": "writing",
+          "rss": 88461312,
+          "heapUsed": 15293248,
+          "engine": {
+            "usedHeapSize": 15293504,
+            "totalHeapSize": 30019584,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 40000,
+          "phase": "writing",
+          "rss": 106156032,
+          "heapUsed": 16990736,
+          "engine": {
+            "usedHeapSize": 16991224,
+            "totalHeapSize": 47583232,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 45000,
+          "phase": "writing",
+          "rss": 107335680,
+          "heapUsed": 19033144,
+          "engine": {
+            "usedHeapSize": 19033320,
+            "totalHeapSize": 48631808,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "writing",
+          "rss": 108367872,
+          "heapUsed": 20223536,
+          "engine": {
+            "usedHeapSize": 20227184,
+            "totalHeapSize": 49680384,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "closed",
+          "rss": 118886400,
+          "heapUsed": 20924152,
+          "engine": {
+            "usedHeapSize": 20924560,
+            "totalHeapSize": 49942528,
+            "externalMemory": 12211409
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "collected",
+          "rss": 119033856,
+          "heapUsed": 5627400,
+          "engine": {
+            "usedHeapSize": 5627672,
+            "totalHeapSize": 36311040,
+            "externalMemory": 12211409
+          }
+        }
+      ]
+    },
+    {
+      "runtime": "node",
+      "mode": "request-buffered",
+      "name": "ndjson-log",
+      "round": 4,
+      "samples": [
+        {
+          "records": 0,
+          "phase": "ready",
+          "rss": 55349248,
+          "heapUsed": 4855472,
+          "engine": {
+            "usedHeapSize": 4860520,
+            "totalHeapSize": 6426624,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 5000,
+          "phase": "writing",
+          "rss": 64589824,
+          "heapUsed": 5955432,
+          "engine": {
+            "usedHeapSize": 5955688,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 10000,
+          "phase": "writing",
+          "rss": 64933888,
+          "heapUsed": 5802440,
+          "engine": {
+            "usedHeapSize": 5802696,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 15000,
+          "phase": "writing",
+          "rss": 66408448,
+          "heapUsed": 5717128,
+          "engine": {
+            "usedHeapSize": 5717384,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 20000,
+          "phase": "writing",
+          "rss": 67883008,
+          "heapUsed": 5556496,
+          "engine": {
+            "usedHeapSize": 5556752,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 25000,
+          "phase": "writing",
+          "rss": 67354624,
+          "heapUsed": 5417360,
+          "engine": {
+            "usedHeapSize": 5417616,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 30000,
+          "phase": "writing",
+          "rss": 67096576,
+          "heapUsed": 6235016,
+          "engine": {
+            "usedHeapSize": 6235272,
+            "totalHeapSize": 8523776,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 35000,
+          "phase": "writing",
+          "rss": 67096576,
+          "heapUsed": 6108832,
+          "engine": {
+            "usedHeapSize": 6109088,
+            "totalHeapSize": 8523776,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 40000,
+          "phase": "writing",
+          "rss": 67096576,
+          "heapUsed": 5965864,
+          "engine": {
+            "usedHeapSize": 5966352,
+            "totalHeapSize": 8523776,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 45000,
+          "phase": "writing",
+          "rss": 67096576,
+          "heapUsed": 5765016,
+          "engine": {
+            "usedHeapSize": 5765192,
+            "totalHeapSize": 8523776,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "writing",
+          "rss": 67244032,
+          "heapUsed": 5607560,
+          "engine": {
+            "usedHeapSize": 5608024,
+            "totalHeapSize": 8523776,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "closed",
+          "rss": 67391488,
+          "heapUsed": 5626848,
+          "engine": {
+            "usedHeapSize": 5627120,
+            "totalHeapSize": 8523776,
+            "externalMemory": 2101405
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "collected",
+          "rss": 67391488,
+          "heapUsed": 5111152,
+          "engine": {
+            "usedHeapSize": 5111424,
+            "totalHeapSize": 7999488,
+            "externalMemory": 2101405
+          }
+        }
+      ]
+    },
+    {
+      "runtime": "node",
+      "mode": "request-buffered",
+      "name": "pino",
+      "round": 4,
+      "samples": [
+        {
+          "records": 0,
+          "phase": "ready",
+          "rss": 59432960,
+          "heapUsed": 5471168,
+          "engine": {
+            "usedHeapSize": 5476248,
+            "totalHeapSize": 8261632,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 5000,
+          "phase": "writing",
+          "rss": 63856640,
+          "heapUsed": 6826736,
+          "engine": {
+            "usedHeapSize": 6826992,
+            "totalHeapSize": 11669504,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 10000,
+          "phase": "writing",
+          "rss": 74616832,
+          "heapUsed": 9093888,
+          "engine": {
+            "usedHeapSize": 9094144,
+            "totalHeapSize": 16912384,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 15000,
+          "phase": "writing",
+          "rss": 75796480,
+          "heapUsed": 11446024,
+          "engine": {
+            "usedHeapSize": 11446280,
+            "totalHeapSize": 17698816,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 20000,
+          "phase": "writing",
+          "rss": 85159936,
+          "heapUsed": 17505152,
+          "engine": {
+            "usedHeapSize": 17505408,
+            "totalHeapSize": 27136000,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 25000,
+          "phase": "writing",
+          "rss": 86192128,
+          "heapUsed": 11568752,
+          "engine": {
+            "usedHeapSize": 11569008,
+            "totalHeapSize": 28184576,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 30000,
+          "phase": "writing",
+          "rss": 87076864,
+          "heapUsed": 13652232,
+          "engine": {
+            "usedHeapSize": 13652488,
+            "totalHeapSize": 28971008,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 35000,
+          "phase": "writing",
+          "rss": 88109056,
+          "heapUsed": 15630936,
+          "engine": {
+            "usedHeapSize": 15631192,
+            "totalHeapSize": 30019584,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 40000,
+          "phase": "writing",
+          "rss": 105803776,
+          "heapUsed": 17284960,
+          "engine": {
+            "usedHeapSize": 17285448,
+            "totalHeapSize": 47583232,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 45000,
+          "phase": "writing",
+          "rss": 106983424,
+          "heapUsed": 19338624,
+          "engine": {
+            "usedHeapSize": 19338800,
+            "totalHeapSize": 48631808,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "writing",
+          "rss": 108310528,
+          "heapUsed": 20488712,
+          "engine": {
+            "usedHeapSize": 20492360,
+            "totalHeapSize": 49680384,
+            "externalMemory": 2371409
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "closed",
+          "rss": 118980608,
+          "heapUsed": 21189648,
+          "engine": {
+            "usedHeapSize": 21190056,
+            "totalHeapSize": 49942528,
+            "externalMemory": 12211409
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "collected",
+          "rss": 118980608,
+          "heapUsed": 5627536,
+          "engine": {
+            "usedHeapSize": 5627808,
+            "totalHeapSize": 38670336,
+            "externalMemory": 12211409
+          }
+        }
+      ]
+    },
+    {
+      "runtime": "bun",
+      "mode": "request-sync",
+      "name": "ndjson-log",
+      "round": 0,
+      "samples": [
+        {
+          "records": 0,
+          "phase": "ready",
+          "rss": 38625280,
+          "heapUsed": 553844,
+          "engine": {
+            "heapSize": 553844,
+            "heapCapacity": 1287972,
+            "extraMemorySize": 141092,
+            "objectCount": 5446
+          }
+        },
+        {
+          "records": 5000,
+          "phase": "writing",
+          "rss": 52256768,
+          "heapUsed": 553844,
+          "engine": {
+            "heapSize": 554484,
+            "heapCapacity": 3320228,
+            "extraMemorySize": 141732,
+            "objectCount": 5446
+          }
+        },
+        {
+          "records": 10000,
+          "phase": "writing",
+          "rss": 58220544,
+          "heapUsed": 553844,
+          "engine": {
+            "heapSize": 554484,
+            "heapCapacity": 5302692,
+            "extraMemorySize": 141732,
+            "objectCount": 5446
+          }
+        },
+        {
+          "records": 15000,
+          "phase": "writing",
+          "rss": 65445888,
+          "heapUsed": 553844,
+          "engine": {
+            "heapSize": 554484,
+            "heapCapacity": 7285156,
+            "extraMemorySize": 141732,
+            "objectCount": 5446
+          }
+        },
+        {
+          "records": 20000,
+          "phase": "writing",
+          "rss": 69738496,
+          "heapUsed": 553844,
+          "engine": {
+            "heapSize": 554484,
+            "heapCapacity": 9234852,
+            "extraMemorySize": 141732,
+            "objectCount": 5446
+          }
+        },
+        {
+          "records": 25000,
+          "phase": "writing",
+          "rss": 69738496,
+          "heapUsed": 780403,
+          "engine": {
+            "heapSize": 780403,
+            "heapCapacity": 9593587,
+            "extraMemorySize": 287475,
+            "objectCount": 6432
+          }
+        },
+        {
+          "records": 30000,
+          "phase": "writing",
+          "rss": 69738496,
+          "heapUsed": 780403,
+          "engine": {
+            "heapSize": 780403,
+            "heapCapacity": 9593587,
+            "extraMemorySize": 287475,
+            "objectCount": 6432
+          }
+        },
+        {
+          "records": 35000,
+          "phase": "writing",
+          "rss": 69738496,
+          "heapUsed": 780403,
+          "engine": {
+            "heapSize": 780403,
+            "heapCapacity": 9609971,
+            "extraMemorySize": 287475,
+            "objectCount": 6432
+          }
+        },
+        {
+          "records": 40000,
+          "phase": "writing",
+          "rss": 69738496,
+          "heapUsed": 780403,
+          "engine": {
+            "heapSize": 780403,
+            "heapCapacity": 9609971,
+            "extraMemorySize": 287475,
+            "objectCount": 6432
+          }
+        },
+        {
+          "records": 45000,
+          "phase": "writing",
+          "rss": 69738496,
+          "heapUsed": 805510,
+          "engine": {
+            "heapSize": 805510,
+            "heapCapacity": 9708582,
+            "extraMemorySize": 287782,
+            "objectCount": 6719
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "writing",
+          "rss": 69738496,
+          "heapUsed": 805510,
+          "engine": {
+            "heapSize": 805510,
+            "heapCapacity": 9708582,
+            "extraMemorySize": 287782,
+            "objectCount": 6719
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "closed",
+          "rss": 69238784,
+          "heapUsed": 830768,
+          "engine": {
+            "heapSize": 830768,
+            "heapCapacity": 9721440,
+            "extraMemorySize": 300640,
+            "objectCount": 6841
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "collected",
+          "rss": 60063744,
+          "heapUsed": 796761,
+          "engine": {
+            "heapSize": 796761,
+            "heapCapacity": 1797209,
+            "extraMemorySize": 322649,
+            "objectCount": 6226
+          }
+        }
+      ]
+    },
+    {
+      "runtime": "bun",
+      "mode": "request-sync",
+      "name": "pino",
+      "round": 0,
+      "samples": [
+        {
+          "records": 0,
+          "phase": "ready",
+          "rss": 42438656,
+          "heapUsed": 1201410,
+          "engine": {
+            "heapSize": 1201410,
+            "heapCapacity": 2141442,
+            "extraMemorySize": 322802,
+            "objectCount": 10991
+          }
+        },
+        {
+          "records": 5000,
+          "phase": "writing",
+          "rss": 60694528,
+          "heapUsed": 1401126,
+          "engine": {
+            "heapSize": 1713858,
+            "heapCapacity": 8693970,
+            "extraMemorySize": 813250,
+            "objectCount": 11271
+          }
+        },
+        {
+          "records": 10000,
+          "phase": "writing",
+          "rss": 63381504,
+          "heapUsed": 1408899,
+          "engine": {
+            "heapSize": 1998739,
+            "heapCapacity": 9206611,
+            "extraMemorySize": 1096515,
+            "objectCount": 11294
+          }
+        },
+        {
+          "records": 15000,
+          "phase": "writing",
+          "rss": 69591040,
+          "heapUsed": 1431168,
+          "engine": {
+            "heapSize": 2258404,
+            "heapCapacity": 9463396,
+            "extraMemorySize": 1353300,
+            "objectCount": 11327
+          }
+        },
+        {
+          "records": 20000,
+          "phase": "writing",
+          "rss": 69738496,
+          "heapUsed": 1469837,
+          "engine": {
+            "heapSize": 2525709,
+            "heapCapacity": 9722973,
+            "extraMemorySize": 1596493,
+            "objectCount": 11604
+          }
+        },
+        {
+          "records": 25000,
+          "phase": "writing",
+          "rss": 69738496,
+          "heapUsed": 1493920,
+          "engine": {
+            "heapSize": 1497132,
+            "heapCapacity": 8710332,
+            "extraMemorySize": 551084,
+            "objectCount": 11848
+          }
+        },
+        {
+          "records": 30000,
+          "phase": "writing",
+          "rss": 69738496,
+          "heapUsed": 1516195,
+          "engine": {
+            "heapSize": 1707747,
+            "heapCapacity": 8905379,
+            "extraMemorySize": 746131,
+            "objectCount": 12063
+          }
+        },
+        {
+          "records": 35000,
+          "phase": "writing",
+          "rss": 69885952,
+          "heapUsed": 1538655,
+          "engine": {
+            "heapSize": 1895479,
+            "heapCapacity": 9143079,
+            "extraMemorySize": 918295,
+            "objectCount": 12275
+          }
+        },
+        {
+          "records": 40000,
+          "phase": "writing",
+          "rss": 67694592,
+          "heapUsed": 1561244,
+          "engine": {
+            "heapSize": 2077500,
+            "heapCapacity": 9358396,
+            "extraMemorySize": 1084460,
+            "objectCount": 12498
+          }
+        },
+        {
+          "records": 45000,
+          "phase": "writing",
+          "rss": 67989504,
+          "heapUsed": 1583846,
+          "engine": {
+            "heapSize": 2266834,
+            "heapCapacity": 9548274,
+            "extraMemorySize": 1257954,
+            "objectCount": 12724
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "writing",
+          "rss": 67989504,
+          "heapUsed": 1605830,
+          "engine": {
+            "heapSize": 2455550,
+            "heapCapacity": 9738062,
+            "extraMemorySize": 1431358,
+            "objectCount": 12929
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "closed",
+          "rss": 66961408,
+          "heapUsed": 1605830,
+          "engine": {
+            "heapSize": 2455550,
+            "heapCapacity": 9754446,
+            "extraMemorySize": 1431358,
+            "objectCount": 12929
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "collected",
+          "rss": 61599744,
+          "heapUsed": 1463494,
+          "engine": {
+            "heapSize": 1463494,
+            "heapCapacity": 2904598,
+            "extraMemorySize": 545286,
+            "objectCount": 11417
+          }
+        }
+      ]
+    },
+    {
+      "runtime": "bun",
+      "mode": "request-sync",
+      "name": "ndjson-log",
+      "round": 1,
+      "samples": [
+        {
+          "records": 0,
+          "phase": "ready",
+          "rss": 38711296,
+          "heapUsed": 553844,
+          "engine": {
+            "heapSize": 553844,
+            "heapCapacity": 1287972,
+            "extraMemorySize": 141092,
+            "objectCount": 5446
+          }
+        },
+        {
+          "records": 5000,
+          "phase": "writing",
+          "rss": 51933184,
+          "heapUsed": 553844,
+          "engine": {
+            "heapSize": 554484,
+            "heapCapacity": 3320228,
+            "extraMemorySize": 141732,
+            "objectCount": 5446
+          }
+        },
+        {
+          "records": 10000,
+          "phase": "writing",
+          "rss": 57733120,
+          "heapUsed": 553844,
+          "engine": {
+            "heapSize": 554484,
+            "heapCapacity": 5302692,
+            "extraMemorySize": 141732,
+            "objectCount": 5446
+          }
+        },
+        {
+          "records": 15000,
+          "phase": "writing",
+          "rss": 64516096,
+          "heapUsed": 553844,
+          "engine": {
+            "heapSize": 554484,
+            "heapCapacity": 7301540,
+            "extraMemorySize": 141732,
+            "objectCount": 5446
+          }
+        },
+        {
+          "records": 20000,
+          "phase": "writing",
+          "rss": 68792320,
+          "heapUsed": 553844,
+          "engine": {
+            "heapSize": 554484,
+            "heapCapacity": 9251236,
+            "extraMemorySize": 141732,
+            "objectCount": 5446
+          }
+        },
+        {
+          "records": 25000,
+          "phase": "writing",
+          "rss": 69693440,
+          "heapUsed": 779786,
+          "engine": {
+            "heapSize": 779786,
+            "heapCapacity": 9625018,
+            "extraMemorySize": 286138,
+            "objectCount": 6437
+          }
+        },
+        {
+          "records": 30000,
+          "phase": "writing",
+          "rss": 69693440,
+          "heapUsed": 779786,
+          "engine": {
+            "heapSize": 779786,
+            "heapCapacity": 9625018,
+            "extraMemorySize": 286138,
+            "objectCount": 6437
+          }
+        },
+        {
+          "records": 35000,
+          "phase": "writing",
+          "rss": 69693440,
+          "heapUsed": 779786,
+          "engine": {
+            "heapSize": 779786,
+            "heapCapacity": 9625018,
+            "extraMemorySize": 286138,
+            "objectCount": 6437
+          }
+        },
+        {
+          "records": 40000,
+          "phase": "writing",
+          "rss": 69693440,
+          "heapUsed": 779786,
+          "engine": {
+            "heapSize": 779786,
+            "heapCapacity": 9625018,
+            "extraMemorySize": 286138,
+            "objectCount": 6437
+          }
+        },
+        {
+          "records": 45000,
+          "phase": "writing",
+          "rss": 69693440,
+          "heapUsed": 804662,
+          "engine": {
+            "heapSize": 804662,
+            "heapCapacity": 9723542,
+            "extraMemorySize": 286358,
+            "objectCount": 6720
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "writing",
+          "rss": 69693440,
+          "heapUsed": 804662,
+          "engine": {
+            "heapSize": 804662,
+            "heapCapacity": 9723542,
+            "extraMemorySize": 286358,
+            "objectCount": 6720
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "closed",
+          "rss": 70184960,
+          "heapUsed": 804662,
+          "engine": {
+            "heapSize": 804662,
+            "heapCapacity": 9723542,
+            "extraMemorySize": 286358,
+            "objectCount": 6720
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "collected",
+          "rss": 62091264,
+          "heapUsed": 795517,
+          "engine": {
+            "heapSize": 795517,
+            "heapCapacity": 1812349,
+            "extraMemorySize": 321405,
+            "objectCount": 6226
+          }
+        }
+      ]
+    },
+    {
+      "runtime": "bun",
+      "mode": "request-sync",
+      "name": "pino",
+      "round": 1,
+      "samples": [
+        {
+          "records": 0,
+          "phase": "ready",
+          "rss": 42754048,
+          "heapUsed": 1198642,
+          "engine": {
+            "heapSize": 1198642,
+            "heapCapacity": 2141474,
+            "extraMemorySize": 322834,
+            "objectCount": 10966
+          }
+        },
+        {
+          "records": 5000,
+          "phase": "writing",
+          "rss": 61468672,
+          "heapUsed": 1398438,
+          "engine": {
+            "heapSize": 1711170,
+            "heapCapacity": 8694034,
+            "extraMemorySize": 813314,
+            "objectCount": 11247
+          }
+        },
+        {
+          "records": 10000,
+          "phase": "writing",
+          "rss": 63311872,
+          "heapUsed": 1405671,
+          "engine": {
+            "heapSize": 1997847,
+            "heapCapacity": 9192471,
+            "extraMemorySize": 1098759,
+            "objectCount": 11261
+          }
+        },
+        {
+          "records": 15000,
+          "phase": "writing",
+          "rss": 69881856,
+          "heapUsed": 1427194,
+          "engine": {
+            "heapSize": 2250926,
+            "heapCapacity": 9442318,
+            "extraMemorySize": 1348606,
+            "objectCount": 11309
+          }
+        },
+        {
+          "records": 20000,
+          "phase": "writing",
+          "rss": 70176768,
+          "heapUsed": 1466123,
+          "engine": {
+            "heapSize": 2517907,
+            "heapCapacity": 9717891,
+            "extraMemorySize": 1591411,
+            "objectCount": 11588
+          }
+        },
+        {
+          "records": 25000,
+          "phase": "writing",
+          "rss": 70176768,
+          "heapUsed": 1489340,
+          "engine": {
+            "heapSize": 1498100,
+            "heapCapacity": 8698324,
+            "extraMemorySize": 555460,
+            "objectCount": 11817
+          }
+        },
+        {
+          "records": 30000,
+          "phase": "writing",
+          "rss": 70176768,
+          "heapUsed": 1511552,
+          "engine": {
+            "heapSize": 1705148,
+            "heapCapacity": 8890028,
+            "extraMemorySize": 747164,
+            "objectCount": 12024
+          }
+        },
+        {
+          "records": 35000,
+          "phase": "writing",
+          "rss": 70176768,
+          "heapUsed": 1533990,
+          "engine": {
+            "heapSize": 1894610,
+            "heapCapacity": 9112770,
+            "extraMemorySize": 920754,
+            "objectCount": 12251
+          }
+        },
+        {
+          "records": 40000,
+          "phase": "writing",
+          "rss": 68399104,
+          "heapUsed": 1556800,
+          "engine": {
+            "heapSize": 2084444,
+            "heapCapacity": 9335708,
+            "extraMemorySize": 1094540,
+            "objectCount": 12481
+          }
+        },
+        {
+          "records": 45000,
+          "phase": "writing",
+          "rss": 68399104,
+          "heapUsed": 1578958,
+          "engine": {
+            "heapSize": 2266326,
+            "heapCapacity": 9534886,
+            "extraMemorySize": 1260950,
+            "objectCount": 12692
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "writing",
+          "rss": 68399104,
+          "heapUsed": 1601274,
+          "engine": {
+            "heapSize": 2458586,
+            "heapCapacity": 9711722,
+            "extraMemorySize": 1437786,
+            "objectCount": 12901
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "closed",
+          "rss": 67080192,
+          "heapUsed": 1601274,
+          "engine": {
+            "heapSize": 2458586,
+            "heapCapacity": 9728106,
+            "extraMemorySize": 1437786,
+            "objectCount": 12901
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "collected",
+          "rss": 62201856,
+          "heapUsed": 1462517,
+          "engine": {
+            "heapSize": 1462517,
+            "heapCapacity": 2903733,
+            "extraMemorySize": 544421,
+            "objectCount": 11416
+          }
+        }
+      ]
+    },
+    {
+      "runtime": "bun",
+      "mode": "request-sync",
+      "name": "ndjson-log",
+      "round": 2,
+      "samples": [
+        {
+          "records": 0,
+          "phase": "ready",
+          "rss": 38486016,
+          "heapUsed": 551156,
+          "engine": {
+            "heapSize": 551156,
+            "heapCapacity": 1287972,
+            "extraMemorySize": 141092,
+            "objectCount": 5422
+          }
+        },
+        {
+          "records": 5000,
+          "phase": "writing",
+          "rss": 51613696,
+          "heapUsed": 551156,
+          "engine": {
+            "heapSize": 551796,
+            "heapCapacity": 3303844,
+            "extraMemorySize": 141732,
+            "objectCount": 5422
+          }
+        },
+        {
+          "records": 10000,
+          "phase": "writing",
+          "rss": 57266176,
+          "heapUsed": 551156,
+          "engine": {
+            "heapSize": 551796,
+            "heapCapacity": 5302692,
+            "extraMemorySize": 141732,
+            "objectCount": 5422
+          }
+        },
+        {
+          "records": 15000,
+          "phase": "writing",
+          "rss": 65228800,
+          "heapUsed": 551156,
+          "engine": {
+            "heapSize": 551796,
+            "heapCapacity": 7285156,
+            "extraMemorySize": 141732,
+            "objectCount": 5422
+          }
+        },
+        {
+          "records": 20000,
+          "phase": "writing",
+          "rss": 68784128,
+          "heapUsed": 551156,
+          "engine": {
+            "heapSize": 551796,
+            "heapCapacity": 9234852,
+            "extraMemorySize": 141732,
+            "objectCount": 5422
+          }
+        },
+        {
+          "records": 25000,
+          "phase": "writing",
+          "rss": 69226496,
+          "heapUsed": 777230,
+          "engine": {
+            "heapSize": 777230,
+            "heapCapacity": 9625182,
+            "extraMemorySize": 286302,
+            "objectCount": 6412
+          }
+        },
+        {
+          "records": 30000,
+          "phase": "writing",
+          "rss": 69226496,
+          "heapUsed": 777230,
+          "engine": {
+            "heapSize": 777230,
+            "heapCapacity": 9625182,
+            "extraMemorySize": 286302,
+            "objectCount": 6412
+          }
+        },
+        {
+          "records": 35000,
+          "phase": "writing",
+          "rss": 69226496,
+          "heapUsed": 777230,
+          "engine": {
+            "heapSize": 777230,
+            "heapCapacity": 9641566,
+            "extraMemorySize": 286302,
+            "objectCount": 6412
+          }
+        },
+        {
+          "records": 40000,
+          "phase": "writing",
+          "rss": 69226496,
+          "heapUsed": 777230,
+          "engine": {
+            "heapSize": 777230,
+            "heapCapacity": 9641566,
+            "extraMemorySize": 286302,
+            "objectCount": 6412
+          }
+        },
+        {
+          "records": 45000,
+          "phase": "writing",
+          "rss": 69226496,
+          "heapUsed": 802337,
+          "engine": {
+            "heapSize": 802337,
+            "heapCapacity": 9772945,
+            "extraMemorySize": 286609,
+            "objectCount": 6700
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "writing",
+          "rss": 69226496,
+          "heapUsed": 802337,
+          "engine": {
+            "heapSize": 802337,
+            "heapCapacity": 9772945,
+            "extraMemorySize": 286609,
+            "objectCount": 6700
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "closed",
+          "rss": 69144576,
+          "heapUsed": 802337,
+          "engine": {
+            "heapSize": 802337,
+            "heapCapacity": 9772945,
+            "extraMemorySize": 286609,
+            "objectCount": 6700
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "collected",
+          "rss": 62701568,
+          "heapUsed": 794253,
+          "engine": {
+            "heapSize": 794253,
+            "heapCapacity": 1795933,
+            "extraMemorySize": 321373,
+            "objectCount": 6215
+          }
+        }
+      ]
+    },
+    {
+      "runtime": "bun",
+      "mode": "request-sync",
+      "name": "pino",
+      "round": 2,
+      "samples": [
+        {
+          "records": 0,
+          "phase": "ready",
+          "rss": 42397696,
+          "heapUsed": 1200770,
+          "engine": {
+            "heapSize": 1200770,
+            "heapCapacity": 2141474,
+            "extraMemorySize": 322834,
+            "objectCount": 10985
+          }
+        },
+        {
+          "records": 5000,
+          "phase": "writing",
+          "rss": 60764160,
+          "heapUsed": 1400518,
+          "engine": {
+            "heapSize": 1713250,
+            "heapCapacity": 8694034,
+            "extraMemorySize": 813314,
+            "objectCount": 11265
+          }
+        },
+        {
+          "records": 10000,
+          "phase": "writing",
+          "rss": 63401984,
+          "heapUsed": 1407751,
+          "engine": {
+            "heapSize": 1999927,
+            "heapCapacity": 9192471,
+            "extraMemorySize": 1098759,
+            "objectCount": 11279
+          }
+        },
+        {
+          "records": 15000,
+          "phase": "writing",
+          "rss": 69316608,
+          "heapUsed": 1430298,
+          "engine": {
+            "heapSize": 2254030,
+            "heapCapacity": 9443342,
+            "extraMemorySize": 1349630,
+            "objectCount": 11327
+          }
+        },
+        {
+          "records": 20000,
+          "phase": "writing",
+          "rss": 69316608,
+          "heapUsed": 1471502,
+          "engine": {
+            "heapSize": 2510438,
+            "heapCapacity": 9691366,
+            "extraMemorySize": 1581270,
+            "objectCount": 11624
+          }
+        },
+        {
+          "records": 25000,
+          "phase": "writing",
+          "rss": 69316608,
+          "heapUsed": 1493714,
+          "engine": {
+            "heapSize": 2704054,
+            "heapCapacity": 9869638,
+            "extraMemorySize": 1759542,
+            "objectCount": 11831
+          }
+        },
+        {
+          "records": 30000,
+          "phase": "writing",
+          "rss": 69316608,
+          "heapUsed": 1517330,
+          "engine": {
+            "heapSize": 1620990,
+            "heapCapacity": 8786574,
+            "extraMemorySize": 660094,
+            "objectCount": 12060
+          }
+        },
+        {
+          "records": 35000,
+          "phase": "writing",
+          "rss": 69316608,
+          "heapUsed": 1539314,
+          "engine": {
+            "heapSize": 1809706,
+            "heapCapacity": 8976362,
+            "extraMemorySize": 833498,
+            "objectCount": 12265
+          }
+        },
+        {
+          "records": 40000,
+          "phase": "writing",
+          "rss": 69316608,
+          "heapUsed": 1562092,
+          "engine": {
+            "heapSize": 1991332,
+            "heapCapacity": 9223892,
+            "extraMemorySize": 999108,
+            "objectCount": 12494
+          }
+        },
+        {
+          "records": 45000,
+          "phase": "writing",
+          "rss": 67964928,
+          "heapUsed": 1563942,
+          "engine": {
+            "heapSize": 2152030,
+            "heapCapacity": 9399726,
+            "extraMemorySize": 1158558,
+            "objectCount": 12533
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "writing",
+          "rss": 67964928,
+          "heapUsed": 1586154,
+          "engine": {
+            "heapSize": 2353238,
+            "heapCapacity": 9585590,
+            "extraMemorySize": 1344422,
+            "objectCount": 12740
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "closed",
+          "rss": 66899968,
+          "heapUsed": 1586154,
+          "engine": {
+            "heapSize": 2353238,
+            "heapCapacity": 9601974,
+            "extraMemorySize": 1344422,
+            "objectCount": 12740
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "collected",
+          "rss": 62586880,
+          "heapUsed": 1465668,
+          "engine": {
+            "heapSize": 1465668,
+            "heapCapacity": 2888372,
+            "extraMemorySize": 545444,
+            "objectCount": 11435
+          }
+        }
+      ]
+    },
+    {
+      "runtime": "bun",
+      "mode": "request-sync",
+      "name": "ndjson-log",
+      "round": 3,
+      "samples": [
+        {
+          "records": 0,
+          "phase": "ready",
+          "rss": 38662144,
+          "heapUsed": 551156,
+          "engine": {
+            "heapSize": 551156,
+            "heapCapacity": 1287972,
+            "extraMemorySize": 141092,
+            "objectCount": 5422
+          }
+        },
+        {
+          "records": 5000,
+          "phase": "writing",
+          "rss": 51937280,
+          "heapUsed": 551156,
+          "engine": {
+            "heapSize": 551796,
+            "heapCapacity": 3287460,
+            "extraMemorySize": 141732,
+            "objectCount": 5422
+          }
+        },
+        {
+          "records": 10000,
+          "phase": "writing",
+          "rss": 57556992,
+          "heapUsed": 551156,
+          "engine": {
+            "heapSize": 551796,
+            "heapCapacity": 5302692,
+            "extraMemorySize": 141732,
+            "objectCount": 5422
+          }
+        },
+        {
+          "records": 15000,
+          "phase": "writing",
+          "rss": 63766528,
+          "heapUsed": 551156,
+          "engine": {
+            "heapSize": 551796,
+            "heapCapacity": 7301540,
+            "extraMemorySize": 141732,
+            "objectCount": 5422
+          }
+        },
+        {
+          "records": 20000,
+          "phase": "writing",
+          "rss": 68063232,
+          "heapUsed": 551156,
+          "engine": {
+            "heapSize": 551796,
+            "heapCapacity": 9251236,
+            "extraMemorySize": 141732,
+            "objectCount": 5422
+          }
+        },
+        {
+          "records": 25000,
+          "phase": "writing",
+          "rss": 68210688,
+          "heapUsed": 771610,
+          "engine": {
+            "heapSize": 771610,
+            "heapCapacity": 9619978,
+            "extraMemorySize": 281098,
+            "objectCount": 6411
+          }
+        },
+        {
+          "records": 30000,
+          "phase": "writing",
+          "rss": 68210688,
+          "heapUsed": 771610,
+          "engine": {
+            "heapSize": 771610,
+            "heapCapacity": 9619978,
+            "extraMemorySize": 281098,
+            "objectCount": 6411
+          }
+        },
+        {
+          "records": 35000,
+          "phase": "writing",
+          "rss": 68210688,
+          "heapUsed": 771610,
+          "engine": {
+            "heapSize": 771610,
+            "heapCapacity": 9619978,
+            "extraMemorySize": 281098,
+            "objectCount": 6411
+          }
+        },
+        {
+          "records": 40000,
+          "phase": "writing",
+          "rss": 68210688,
+          "heapUsed": 771610,
+          "engine": {
+            "heapSize": 771610,
+            "heapCapacity": 9619978,
+            "extraMemorySize": 281098,
+            "objectCount": 6411
+          }
+        },
+        {
+          "records": 45000,
+          "phase": "writing",
+          "rss": 68210688,
+          "heapUsed": 796621,
+          "engine": {
+            "heapSize": 796621,
+            "heapCapacity": 9734973,
+            "extraMemorySize": 281405,
+            "objectCount": 6696
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "writing",
+          "rss": 68210688,
+          "heapUsed": 796621,
+          "engine": {
+            "heapSize": 796621,
+            "heapCapacity": 9734973,
+            "extraMemorySize": 281405,
+            "objectCount": 6696
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "closed",
+          "rss": 68472832,
+          "heapUsed": 796621,
+          "engine": {
+            "heapSize": 796621,
+            "heapCapacity": 9734973,
+            "extraMemorySize": 281405,
+            "objectCount": 6696
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "collected",
+          "rss": 61521920,
+          "heapUsed": 791917,
+          "engine": {
+            "heapSize": 791917,
+            "heapCapacity": 1793597,
+            "extraMemorySize": 319037,
+            "objectCount": 6215
+          }
+        }
+      ]
+    },
+    {
+      "runtime": "bun",
+      "mode": "request-sync",
+      "name": "pino",
+      "round": 3,
+      "samples": [
+        {
+          "records": 0,
+          "phase": "ready",
+          "rss": 42618880,
+          "heapUsed": 1202226,
+          "engine": {
+            "heapSize": 1202226,
+            "heapCapacity": 2141474,
+            "extraMemorySize": 322834,
+            "objectCount": 10998
+          }
+        },
+        {
+          "records": 5000,
+          "phase": "writing",
+          "rss": 61722624,
+          "heapUsed": 1401974,
+          "engine": {
+            "heapSize": 1714706,
+            "heapCapacity": 8694034,
+            "extraMemorySize": 813314,
+            "objectCount": 11278
+          }
+        },
+        {
+          "records": 10000,
+          "phase": "writing",
+          "rss": 63524864,
+          "heapUsed": 1409143,
+          "engine": {
+            "heapSize": 2001319,
+            "heapCapacity": 9192407,
+            "extraMemorySize": 1098695,
+            "objectCount": 11292
+          }
+        },
+        {
+          "records": 15000,
+          "phase": "writing",
+          "rss": 69586944,
+          "heapUsed": 1431658,
+          "engine": {
+            "heapSize": 2255390,
+            "heapCapacity": 9443246,
+            "extraMemorySize": 1349534,
+            "objectCount": 11340
+          }
+        },
+        {
+          "records": 20000,
+          "phase": "writing",
+          "rss": 70029312,
+          "heapUsed": 1473098,
+          "engine": {
+            "heapSize": 2512034,
+            "heapCapacity": 9740642,
+            "extraMemorySize": 1581394,
+            "objectCount": 11637
+          }
+        },
+        {
+          "records": 25000,
+          "phase": "writing",
+          "rss": 70029312,
+          "heapUsed": 1495702,
+          "engine": {
+            "heapSize": 2704290,
+            "heapCapacity": 9917250,
+            "extraMemorySize": 1758002,
+            "objectCount": 11847
+          }
+        },
+        {
+          "records": 30000,
+          "phase": "writing",
+          "rss": 70029312,
+          "heapUsed": 1519094,
+          "engine": {
+            "heapSize": 1621002,
+            "heapCapacity": 8817802,
+            "extraMemorySize": 658554,
+            "objectCount": 12075
+          }
+        },
+        {
+          "records": 35000,
+          "phase": "writing",
+          "rss": 70029312,
+          "heapUsed": 1541410,
+          "engine": {
+            "heapSize": 1814138,
+            "heapCapacity": 8995514,
+            "extraMemorySize": 836266,
+            "objectCount": 12284
+          }
+        },
+        {
+          "records": 40000,
+          "phase": "writing",
+          "rss": 68288512,
+          "heapUsed": 1563864,
+          "engine": {
+            "heapSize": 1995440,
+            "heapCapacity": 9259232,
+            "extraMemorySize": 1001680,
+            "objectCount": 12509
+          }
+        },
+        {
+          "records": 45000,
+          "phase": "writing",
+          "rss": 68878336,
+          "heapUsed": 1565182,
+          "engine": {
+            "heapSize": 2155898,
+            "heapCapacity": 9435274,
+            "extraMemorySize": 1161338,
+            "objectCount": 12530
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "writing",
+          "rss": 68878336,
+          "heapUsed": 1588038,
+          "engine": {
+            "heapSize": 2353662,
+            "heapCapacity": 9616974,
+            "extraMemorySize": 1343038,
+            "objectCount": 12765
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "closed",
+          "rss": 66838528,
+          "heapUsed": 1588038,
+          "engine": {
+            "heapSize": 2353662,
+            "heapCapacity": 9633358,
+            "extraMemorySize": 1343038,
+            "objectCount": 12765
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "collected",
+          "rss": 60956672,
+          "heapUsed": 1465572,
+          "engine": {
+            "heapSize": 1465572,
+            "heapCapacity": 2888276,
+            "extraMemorySize": 545348,
+            "objectCount": 11435
+          }
+        }
+      ]
+    },
+    {
+      "runtime": "bun",
+      "mode": "request-sync",
+      "name": "ndjson-log",
+      "round": 4,
+      "samples": [
+        {
+          "records": 0,
+          "phase": "ready",
+          "rss": 38748160,
+          "heapUsed": 553620,
+          "engine": {
+            "heapSize": 553620,
+            "heapCapacity": 1287972,
+            "extraMemorySize": 141092,
+            "objectCount": 5444
+          }
+        },
+        {
+          "records": 5000,
+          "phase": "writing",
+          "rss": 51646464,
+          "heapUsed": 553620,
+          "engine": {
+            "heapSize": 554260,
+            "heapCapacity": 3303844,
+            "extraMemorySize": 141732,
+            "objectCount": 5444
+          }
+        },
+        {
+          "records": 10000,
+          "phase": "writing",
+          "rss": 57004032,
+          "heapUsed": 553620,
+          "engine": {
+            "heapSize": 554260,
+            "heapCapacity": 5302692,
+            "extraMemorySize": 141732,
+            "objectCount": 5444
+          }
+        },
+        {
+          "records": 15000,
+          "phase": "writing",
+          "rss": 65146880,
+          "heapUsed": 553620,
+          "engine": {
+            "heapSize": 554260,
+            "heapCapacity": 7301540,
+            "extraMemorySize": 141732,
+            "objectCount": 5444
+          }
+        },
+        {
+          "records": 20000,
+          "phase": "writing",
+          "rss": 69865472,
+          "heapUsed": 553620,
+          "engine": {
+            "heapSize": 554260,
+            "heapCapacity": 9251236,
+            "extraMemorySize": 141732,
+            "objectCount": 5444
+          }
+        },
+        {
+          "records": 25000,
+          "phase": "writing",
+          "rss": 70602752,
+          "heapUsed": 780442,
+          "engine": {
+            "heapSize": 780442,
+            "heapCapacity": 9610026,
+            "extraMemorySize": 287530,
+            "objectCount": 6436
+          }
+        },
+        {
+          "records": 30000,
+          "phase": "writing",
+          "rss": 70750208,
+          "heapUsed": 780442,
+          "engine": {
+            "heapSize": 780442,
+            "heapCapacity": 9610026,
+            "extraMemorySize": 287530,
+            "objectCount": 6436
+          }
+        },
+        {
+          "records": 35000,
+          "phase": "writing",
+          "rss": 70750208,
+          "heapUsed": 780442,
+          "engine": {
+            "heapSize": 780442,
+            "heapCapacity": 9610026,
+            "extraMemorySize": 287530,
+            "objectCount": 6436
+          }
+        },
+        {
+          "records": 40000,
+          "phase": "writing",
+          "rss": 70750208,
+          "heapUsed": 780442,
+          "engine": {
+            "heapSize": 780442,
+            "heapCapacity": 9610026,
+            "extraMemorySize": 287530,
+            "objectCount": 6436
+          }
+        },
+        {
+          "records": 45000,
+          "phase": "writing",
+          "rss": 70750208,
+          "heapUsed": 805453,
+          "engine": {
+            "heapSize": 805453,
+            "heapCapacity": 9708637,
+            "extraMemorySize": 287837,
+            "objectCount": 6720
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "writing",
+          "rss": 70750208,
+          "heapUsed": 805453,
+          "engine": {
+            "heapSize": 805453,
+            "heapCapacity": 9708637,
+            "extraMemorySize": 287837,
+            "objectCount": 6720
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "closed",
+          "rss": 71012352,
+          "heapUsed": 830711,
+          "engine": {
+            "heapSize": 830711,
+            "heapCapacity": 9721495,
+            "extraMemorySize": 300695,
+            "objectCount": 6842
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "collected",
+          "rss": 61300736,
+          "heapUsed": 794825,
+          "engine": {
+            "heapSize": 794825,
+            "heapCapacity": 1797177,
+            "extraMemorySize": 322617,
+            "objectCount": 6209
+          }
+        }
+      ]
+    },
+    {
+      "runtime": "bun",
+      "mode": "request-sync",
+      "name": "pino",
+      "round": 4,
+      "samples": [
+        {
+          "records": 0,
+          "phase": "ready",
+          "rss": 42233856,
+          "heapUsed": 1199954,
+          "engine": {
+            "heapSize": 1199954,
+            "heapCapacity": 2141442,
+            "extraMemorySize": 322802,
+            "objectCount": 10978
+          }
+        },
+        {
+          "records": 5000,
+          "phase": "writing",
+          "rss": 61059072,
+          "heapUsed": 1399750,
+          "engine": {
+            "heapSize": 1712482,
+            "heapCapacity": 8694002,
+            "extraMemorySize": 813282,
+            "objectCount": 11259
+          }
+        },
+        {
+          "records": 10000,
+          "phase": "writing",
+          "rss": 62861312,
+          "heapUsed": 1406919,
+          "engine": {
+            "heapSize": 1999095,
+            "heapCapacity": 9192375,
+            "extraMemorySize": 1098663,
+            "objectCount": 11273
+          }
+        },
+        {
+          "records": 15000,
+          "phase": "writing",
+          "rss": 69419008,
+          "heapUsed": 1428410,
+          "engine": {
+            "heapSize": 2252142,
+            "heapCapacity": 9442190,
+            "extraMemorySize": 1348478,
+            "objectCount": 11321
+          }
+        },
+        {
+          "records": 20000,
+          "phase": "writing",
+          "rss": 69566464,
+          "heapUsed": 1469614,
+          "engine": {
+            "heapSize": 2508550,
+            "heapCapacity": 9739366,
+            "extraMemorySize": 1580118,
+            "objectCount": 11618
+          }
+        },
+        {
+          "records": 25000,
+          "phase": "writing",
+          "rss": 69566464,
+          "heapUsed": 1492542,
+          "engine": {
+            "heapSize": 2701130,
+            "heapCapacity": 9916106,
+            "extraMemorySize": 1756858,
+            "objectCount": 11838
+          }
+        },
+        {
+          "records": 30000,
+          "phase": "writing",
+          "rss": 69566464,
+          "heapUsed": 1516158,
+          "engine": {
+            "heapSize": 1618650,
+            "heapCapacity": 8833626,
+            "extraMemorySize": 657994,
+            "objectCount": 12067
+          }
+        },
+        {
+          "records": 35000,
+          "phase": "writing",
+          "rss": 69566464,
+          "heapUsed": 1538888,
+          "engine": {
+            "heapSize": 1808404,
+            "heapCapacity": 9023796,
+            "extraMemorySize": 831780,
+            "objectCount": 12297
+          }
+        },
+        {
+          "records": 40000,
+          "phase": "writing",
+          "rss": 69566464,
+          "heapUsed": 1561185,
+          "engine": {
+            "heapSize": 1990133,
+            "heapCapacity": 9255461,
+            "extraMemorySize": 997909,
+            "objectCount": 12510
+          }
+        },
+        {
+          "records": 45000,
+          "phase": "writing",
+          "rss": 68816896,
+          "heapUsed": 1563035,
+          "engine": {
+            "heapSize": 2151123,
+            "heapCapacity": 9447971,
+            "extraMemorySize": 1157651,
+            "objectCount": 12549
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "writing",
+          "rss": 68816896,
+          "heapUsed": 1585247,
+          "engine": {
+            "heapSize": 2352331,
+            "heapCapacity": 9633835,
+            "extraMemorySize": 1343515,
+            "objectCount": 12756
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "closed",
+          "rss": 67469312,
+          "heapUsed": 1585247,
+          "engine": {
+            "heapSize": 2352331,
+            "heapCapacity": 9650219,
+            "extraMemorySize": 1343515,
+            "objectCount": 12756
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "collected",
+          "rss": 63082496,
+          "heapUsed": 1463734,
+          "engine": {
+            "heapSize": 1463734,
+            "heapCapacity": 2887222,
+            "extraMemorySize": 544294,
+            "objectCount": 11428
+          }
+        }
+      ]
+    },
+    {
+      "runtime": "bun",
+      "mode": "request-buffered",
+      "name": "ndjson-log",
+      "round": 0,
+      "samples": [
+        {
+          "records": 0,
+          "phase": "ready",
+          "rss": 38731776,
+          "heapUsed": 552392,
+          "engine": {
+            "heapSize": 552392,
+            "heapCapacity": 1287976,
+            "extraMemorySize": 141096,
+            "objectCount": 5433
+          }
+        },
+        {
+          "records": 5000,
+          "phase": "writing",
+          "rss": 52051968,
+          "heapUsed": 552392,
+          "engine": {
+            "heapSize": 553032,
+            "heapCapacity": 3549608,
+            "extraMemorySize": 141736,
+            "objectCount": 5433
+          }
+        },
+        {
+          "records": 10000,
+          "phase": "writing",
+          "rss": 58130432,
+          "heapUsed": 552392,
+          "engine": {
+            "heapSize": 553032,
+            "heapCapacity": 5745064,
+            "extraMemorySize": 141736,
+            "objectCount": 5433
+          }
+        },
+        {
+          "records": 15000,
+          "phase": "writing",
+          "rss": 63307776,
+          "heapUsed": 754203,
+          "engine": {
+            "heapSize": 754203,
+            "heapCapacity": 7004619,
+            "extraMemorySize": 287179,
+            "objectCount": 6271
+          }
+        },
+        {
+          "records": 20000,
+          "phase": "writing",
+          "rss": 64192512,
+          "heapUsed": 754203,
+          "engine": {
+            "heapSize": 754203,
+            "heapCapacity": 7004619,
+            "extraMemorySize": 287179,
+            "objectCount": 6271
+          }
+        },
+        {
+          "records": 25000,
+          "phase": "writing",
+          "rss": 65093632,
+          "heapUsed": 754203,
+          "engine": {
+            "heapSize": 754203,
+            "heapCapacity": 7021003,
+            "extraMemorySize": 287179,
+            "objectCount": 6271
+          }
+        },
+        {
+          "records": 30000,
+          "phase": "writing",
+          "rss": 65093632,
+          "heapUsed": 839558,
+          "engine": {
+            "heapSize": 839558,
+            "heapCapacity": 7134198,
+            "extraMemorySize": 302070,
+            "objectCount": 6839
+          }
+        },
+        {
+          "records": 35000,
+          "phase": "writing",
+          "rss": 65093632,
+          "heapUsed": 839558,
+          "engine": {
+            "heapSize": 839558,
+            "heapCapacity": 7134198,
+            "extraMemorySize": 302070,
+            "objectCount": 6839
+          }
+        },
+        {
+          "records": 40000,
+          "phase": "writing",
+          "rss": 65093632,
+          "heapUsed": 899684,
+          "engine": {
+            "heapSize": 899684,
+            "heapCapacity": 7184244,
+            "extraMemorySize": 302964,
+            "objectCount": 7348
+          }
+        },
+        {
+          "records": 45000,
+          "phase": "writing",
+          "rss": 65093632,
+          "heapUsed": 899684,
+          "engine": {
+            "heapSize": 899684,
+            "heapCapacity": 7200628,
+            "extraMemorySize": 302964,
+            "objectCount": 7348
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "writing",
+          "rss": 65093632,
+          "heapUsed": 899684,
+          "engine": {
+            "heapSize": 899684,
+            "heapCapacity": 7200628,
+            "extraMemorySize": 302964,
+            "objectCount": 7348
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "closed",
+          "rss": 65355776,
+          "heapUsed": 952521,
+          "engine": {
+            "heapSize": 952521,
+            "heapCapacity": 7210569,
+            "extraMemorySize": 312905,
+            "objectCount": 7595
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "collected",
+          "rss": 60944384,
+          "heapUsed": 804379,
+          "engine": {
+            "heapSize": 804379,
+            "heapCapacity": 1852891,
+            "extraMemorySize": 329179,
+            "objectCount": 6248
+          }
+        }
+      ]
+    },
+    {
+      "runtime": "bun",
+      "mode": "request-buffered",
+      "name": "pino",
+      "round": 0,
+      "samples": [
+        {
+          "records": 0,
+          "phase": "ready",
+          "rss": 42340352,
+          "heapUsed": 1204789,
+          "engine": {
+            "heapSize": 1204789,
+            "heapCapacity": 2144421,
+            "extraMemorySize": 325781,
+            "objectCount": 10996
+          }
+        },
+        {
+          "records": 5000,
+          "phase": "writing",
+          "rss": 61886464,
+          "heapUsed": 2319311,
+          "engine": {
+            "heapSize": 2319311,
+            "heapCapacity": 4329679,
+            "extraMemorySize": 1413311,
+            "objectCount": 11450
+          }
+        },
+        {
+          "records": 10000,
+          "phase": "writing",
+          "rss": 63672320,
+          "heapUsed": 3477282,
+          "engine": {
+            "heapSize": 3477282,
+            "heapCapacity": 5475714,
+            "extraMemorySize": 2559346,
+            "objectCount": 11747
+          }
+        },
+        {
+          "records": 15000,
+          "phase": "writing",
+          "rss": 69439488,
+          "heapUsed": 4463918,
+          "engine": {
+            "heapSize": 4463918,
+            "heapCapacity": 6471710,
+            "extraMemorySize": 3538958,
+            "objectCount": 11926
+          }
+        },
+        {
+          "records": 20000,
+          "phase": "writing",
+          "rss": 70619136,
+          "heapUsed": 5640983,
+          "engine": {
+            "heapSize": 5643531,
+            "heapCapacity": 7617947,
+            "extraMemorySize": 4685195,
+            "objectCount": 12412
+          }
+        },
+        {
+          "records": 25000,
+          "phase": "writing",
+          "rss": 71946240,
+          "heapUsed": 6638343,
+          "engine": {
+            "heapSize": 6638343,
+            "heapCapacity": 8641863,
+            "extraMemorySize": 5659959,
+            "objectCount": 12747
+          }
+        },
+        {
+          "records": 30000,
+          "phase": "writing",
+          "rss": 72978432,
+          "heapUsed": 7813446,
+          "engine": {
+            "heapSize": 7815406,
+            "heapCapacity": 9810094,
+            "extraMemorySize": 6811806,
+            "objectCount": 13126
+          }
+        },
+        {
+          "records": 35000,
+          "phase": "writing",
+          "rss": 73863168,
+          "heapUsed": 8816701,
+          "engine": {
+            "heapSize": 8825521,
+            "heapCapacity": 10832961,
+            "extraMemorySize": 7801905,
+            "objectCount": 13471
+          }
+        },
+        {
+          "records": 40000,
+          "phase": "writing",
+          "rss": 75337728,
+          "heapUsed": 9977645,
+          "engine": {
+            "heapSize": 9977645,
+            "heapCapacity": 12013677,
+            "extraMemorySize": 8933469,
+            "objectCount": 13823
+          }
+        },
+        {
+          "records": 45000,
+          "phase": "writing",
+          "rss": 75321344,
+          "heapUsed": 11013134,
+          "engine": {
+            "heapSize": 11016466,
+            "heapCapacity": 13040082,
+            "extraMemorySize": 9943490,
+            "objectCount": 14198
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "writing",
+          "rss": 76206080,
+          "heapUsed": 12170262,
+          "engine": {
+            "heapSize": 12170262,
+            "heapCapacity": 14206006,
+            "extraMemorySize": 11076646,
+            "objectCount": 14555
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "closed",
+          "rss": 81723392,
+          "heapUsed": 12323301,
+          "engine": {
+            "heapSize": 17892253,
+            "heapCapacity": 19979613,
+            "extraMemorySize": 16776669,
+            "objectCount": 14728
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "collected",
+          "rss": 59486208,
+          "heapUsed": 1462864,
+          "engine": {
+            "heapSize": 1462864,
+            "heapCapacity": 2687520,
+            "extraMemorySize": 541200,
+            "objectCount": 11455
+          }
+        }
+      ]
+    },
+    {
+      "runtime": "bun",
+      "mode": "request-buffered",
+      "name": "ndjson-log",
+      "round": 1,
+      "samples": [
+        {
+          "records": 0,
+          "phase": "ready",
+          "rss": 38875136,
+          "heapUsed": 551160,
+          "engine": {
+            "heapSize": 551160,
+            "heapCapacity": 1287976,
+            "extraMemorySize": 141096,
+            "objectCount": 5422
+          }
+        },
+        {
+          "records": 5000,
+          "phase": "writing",
+          "rss": 52469760,
+          "heapUsed": 551160,
+          "engine": {
+            "heapSize": 551800,
+            "heapCapacity": 3533224,
+            "extraMemorySize": 141736,
+            "objectCount": 5422
+          }
+        },
+        {
+          "records": 10000,
+          "phase": "writing",
+          "rss": 58171392,
+          "heapUsed": 551160,
+          "engine": {
+            "heapSize": 551800,
+            "heapCapacity": 5728680,
+            "extraMemorySize": 141736,
+            "objectCount": 5422
+          }
+        },
+        {
+          "records": 15000,
+          "phase": "writing",
+          "rss": 62791680,
+          "heapUsed": 749248,
+          "engine": {
+            "heapSize": 749248,
+            "heapCapacity": 7021632,
+            "extraMemorySize": 287808,
+            "objectCount": 6118
+          }
+        },
+        {
+          "records": 20000,
+          "phase": "writing",
+          "rss": 64118784,
+          "heapUsed": 749248,
+          "engine": {
+            "heapSize": 749248,
+            "heapCapacity": 7021632,
+            "extraMemorySize": 287808,
+            "objectCount": 6118
+          }
+        },
+        {
+          "records": 25000,
+          "phase": "writing",
+          "rss": 64856064,
+          "heapUsed": 749248,
+          "engine": {
+            "heapSize": 749248,
+            "heapCapacity": 7021632,
+            "extraMemorySize": 287808,
+            "objectCount": 6118
+          }
+        },
+        {
+          "records": 30000,
+          "phase": "writing",
+          "rss": 64856064,
+          "heapUsed": 837245,
+          "engine": {
+            "heapSize": 837245,
+            "heapCapacity": 7136605,
+            "extraMemorySize": 304477,
+            "objectCount": 6702
+          }
+        },
+        {
+          "records": 35000,
+          "phase": "writing",
+          "rss": 64856064,
+          "heapUsed": 837245,
+          "engine": {
+            "heapSize": 837245,
+            "heapCapacity": 7136605,
+            "extraMemorySize": 304477,
+            "objectCount": 6702
+          }
+        },
+        {
+          "records": 40000,
+          "phase": "writing",
+          "rss": 65003520,
+          "heapUsed": 897499,
+          "engine": {
+            "heapSize": 897499,
+            "heapCapacity": 7170267,
+            "extraMemorySize": 305371,
+            "objectCount": 7215
+          }
+        },
+        {
+          "records": 45000,
+          "phase": "writing",
+          "rss": 65003520,
+          "heapUsed": 897499,
+          "engine": {
+            "heapSize": 897499,
+            "heapCapacity": 7186651,
+            "extraMemorySize": 305371,
+            "objectCount": 7215
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "writing",
+          "rss": 65003520,
+          "heapUsed": 897499,
+          "engine": {
+            "heapSize": 897499,
+            "heapCapacity": 7186651,
+            "extraMemorySize": 305371,
+            "objectCount": 7215
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "closed",
+          "rss": 65232896,
+          "heapUsed": 897499,
+          "engine": {
+            "heapSize": 897499,
+            "heapCapacity": 7203035,
+            "extraMemorySize": 305371,
+            "objectCount": 7215
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "collected",
+          "rss": 58290176,
+          "heapUsed": 803422,
+          "engine": {
+            "heapSize": 803422,
+            "heapCapacity": 1835102,
+            "extraMemorySize": 327774,
+            "objectCount": 6252
+          }
+        }
+      ]
+    },
+    {
+      "runtime": "bun",
+      "mode": "request-buffered",
+      "name": "pino",
+      "round": 1,
+      "samples": [
+        {
+          "records": 0,
+          "phase": "ready",
+          "rss": 42528768,
+          "heapUsed": 1206693,
+          "engine": {
+            "heapSize": 1206693,
+            "heapCapacity": 2144421,
+            "extraMemorySize": 325781,
+            "objectCount": 11013
+          }
+        },
+        {
+          "records": 5000,
+          "phase": "writing",
+          "rss": 62140416,
+          "heapUsed": 2311111,
+          "engine": {
+            "heapSize": 2311111,
+            "heapCapacity": 4319559,
+            "extraMemorySize": 1403191,
+            "objectCount": 11468
+          }
+        },
+        {
+          "records": 10000,
+          "phase": "writing",
+          "rss": 64106496,
+          "heapUsed": 3466142,
+          "engine": {
+            "heapSize": 3466142,
+            "heapCapacity": 5462654,
+            "extraMemorySize": 2546286,
+            "objectCount": 11765
+          }
+        },
+        {
+          "records": 15000,
+          "phase": "writing",
+          "rss": 69447680,
+          "heapUsed": 4450262,
+          "engine": {
+            "heapSize": 4450262,
+            "heapCapacity": 6456102,
+            "extraMemorySize": 3523350,
+            "objectCount": 11945
+          }
+        },
+        {
+          "records": 20000,
+          "phase": "writing",
+          "rss": 70922240,
+          "heapUsed": 5625784,
+          "engine": {
+            "heapSize": 5625784,
+            "heapCapacity": 7598952,
+            "extraMemorySize": 4666200,
+            "objectCount": 12403
+          }
+        },
+        {
+          "records": 25000,
+          "phase": "writing",
+          "rss": 71954432,
+          "heapUsed": 6633265,
+          "engine": {
+            "heapSize": 6633265,
+            "heapCapacity": 8634737,
+            "extraMemorySize": 5652833,
+            "objectCount": 12775
+          }
+        },
+        {
+          "records": 30000,
+          "phase": "writing",
+          "rss": 72986624,
+          "heapUsed": 7816493,
+          "engine": {
+            "heapSize": 7816493,
+            "heapCapacity": 9807485,
+            "extraMemorySize": 6809197,
+            "objectCount": 13216
+          }
+        },
+        {
+          "records": 35000,
+          "phase": "writing",
+          "rss": 74461184,
+          "heapUsed": 8819857,
+          "engine": {
+            "heapSize": 8819857,
+            "heapCapacity": 10840417,
+            "extraMemorySize": 7792977,
+            "objectCount": 13544
+          }
+        },
+        {
+          "records": 40000,
+          "phase": "writing",
+          "rss": 75493376,
+          "heapUsed": 9974995,
+          "engine": {
+            "heapSize": 9974995,
+            "heapCapacity": 12006995,
+            "extraMemorySize": 8926787,
+            "objectCount": 13924
+          }
+        },
+        {
+          "records": 45000,
+          "phase": "writing",
+          "rss": 76009472,
+          "heapUsed": 10980439,
+          "engine": {
+            "heapSize": 10996119,
+            "heapCapacity": 13016567,
+            "extraMemorySize": 9919975,
+            "objectCount": 14261
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "writing",
+          "rss": 77189120,
+          "heapUsed": 12166251,
+          "engine": {
+            "heapSize": 12166251,
+            "heapCapacity": 14182939,
+            "extraMemorySize": 11069963,
+            "objectCount": 14605
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "closed",
+          "rss": 82857984,
+          "heapUsed": 12319290,
+          "engine": {
+            "heapSize": 17970062,
+            "heapCapacity": 20038366,
+            "extraMemorySize": 16851806,
+            "objectCount": 14778
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "collected",
+          "rss": 60121088,
+          "heapUsed": 1463314,
+          "engine": {
+            "heapSize": 1463314,
+            "heapCapacity": 2687522,
+            "extraMemorySize": 541202,
+            "objectCount": 11459
+          }
+        }
+      ]
+    },
+    {
+      "runtime": "bun",
+      "mode": "request-buffered",
+      "name": "ndjson-log",
+      "round": 2,
+      "samples": [
+        {
+          "records": 0,
+          "phase": "ready",
+          "rss": 38084608,
+          "heapUsed": 551160,
+          "engine": {
+            "heapSize": 551160,
+            "heapCapacity": 1287976,
+            "extraMemorySize": 141096,
+            "objectCount": 5422
+          }
+        },
+        {
+          "records": 5000,
+          "phase": "writing",
+          "rss": 51683328,
+          "heapUsed": 551160,
+          "engine": {
+            "heapSize": 551800,
+            "heapCapacity": 3533224,
+            "extraMemorySize": 141736,
+            "objectCount": 5422
+          }
+        },
+        {
+          "records": 10000,
+          "phase": "writing",
+          "rss": 57090048,
+          "heapUsed": 551160,
+          "engine": {
+            "heapSize": 551800,
+            "heapCapacity": 5728680,
+            "extraMemorySize": 141736,
+            "objectCount": 5422
+          }
+        },
+        {
+          "records": 15000,
+          "phase": "writing",
+          "rss": 61284352,
+          "heapUsed": 753158,
+          "engine": {
+            "heapSize": 753158,
+            "heapCapacity": 7020246,
+            "extraMemorySize": 286422,
+            "objectCount": 6283
+          }
+        },
+        {
+          "records": 20000,
+          "phase": "writing",
+          "rss": 63053824,
+          "heapUsed": 753158,
+          "engine": {
+            "heapSize": 753158,
+            "heapCapacity": 7020246,
+            "extraMemorySize": 286422,
+            "objectCount": 6283
+          }
+        },
+        {
+          "records": 25000,
+          "phase": "writing",
+          "rss": 63496192,
+          "heapUsed": 753158,
+          "engine": {
+            "heapSize": 753158,
+            "heapCapacity": 7020246,
+            "extraMemorySize": 286422,
+            "objectCount": 6283
+          }
+        },
+        {
+          "records": 30000,
+          "phase": "writing",
+          "rss": 64380928,
+          "heapUsed": 843563,
+          "engine": {
+            "heapSize": 843563,
+            "heapCapacity": 7155371,
+            "extraMemorySize": 306859,
+            "objectCount": 6830
+          }
+        },
+        {
+          "records": 35000,
+          "phase": "writing",
+          "rss": 64380928,
+          "heapUsed": 843563,
+          "engine": {
+            "heapSize": 843563,
+            "heapCapacity": 7155371,
+            "extraMemorySize": 306859,
+            "objectCount": 6830
+          }
+        },
+        {
+          "records": 40000,
+          "phase": "writing",
+          "rss": 64380928,
+          "heapUsed": 895858,
+          "engine": {
+            "heapSize": 895858,
+            "heapCapacity": 7205330,
+            "extraMemorySize": 307666,
+            "objectCount": 7258
+          }
+        },
+        {
+          "records": 45000,
+          "phase": "writing",
+          "rss": 64380928,
+          "heapUsed": 895858,
+          "engine": {
+            "heapSize": 895858,
+            "heapCapacity": 7205330,
+            "extraMemorySize": 307666,
+            "objectCount": 7258
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "writing",
+          "rss": 64380928,
+          "heapUsed": 895858,
+          "engine": {
+            "heapSize": 895858,
+            "heapCapacity": 7221714,
+            "extraMemorySize": 307666,
+            "objectCount": 7258
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "closed",
+          "rss": 64643072,
+          "heapUsed": 895858,
+          "engine": {
+            "heapSize": 895858,
+            "heapCapacity": 7221714,
+            "extraMemorySize": 307666,
+            "objectCount": 7258
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "collected",
+          "rss": 57933824,
+          "heapUsed": 803486,
+          "engine": {
+            "heapSize": 803486,
+            "heapCapacity": 1818782,
+            "extraMemorySize": 327838,
+            "objectCount": 6252
+          }
+        }
+      ]
+    },
+    {
+      "runtime": "bun",
+      "mode": "request-buffered",
+      "name": "pino",
+      "round": 2,
+      "samples": [
+        {
+          "records": 0,
+          "phase": "ready",
+          "rss": 42524672,
+          "heapUsed": 1205205,
+          "engine": {
+            "heapSize": 1205205,
+            "heapCapacity": 2144389,
+            "extraMemorySize": 325749,
+            "objectCount": 11000
+          }
+        },
+        {
+          "records": 5000,
+          "phase": "writing",
+          "rss": 62021632,
+          "heapUsed": 2319759,
+          "engine": {
+            "heapSize": 2319759,
+            "heapCapacity": 4329679,
+            "extraMemorySize": 1413311,
+            "objectCount": 11454
+          }
+        },
+        {
+          "records": 10000,
+          "phase": "writing",
+          "rss": 64102400,
+          "heapUsed": 3477730,
+          "engine": {
+            "heapSize": 3477730,
+            "heapCapacity": 5475714,
+            "extraMemorySize": 2559346,
+            "objectCount": 11751
+          }
+        },
+        {
+          "records": 15000,
+          "phase": "writing",
+          "rss": 69738496,
+          "heapUsed": 4458068,
+          "engine": {
+            "heapSize": 4458068,
+            "heapCapacity": 6482516,
+            "extraMemorySize": 3533380,
+            "objectCount": 11903
+          }
+        },
+        {
+          "records": 20000,
+          "phase": "writing",
+          "rss": 70918144,
+          "heapUsed": 5634524,
+          "engine": {
+            "heapSize": 5634524,
+            "heapCapacity": 7627212,
+            "extraMemorySize": 4678076,
+            "objectCount": 12334
+          }
+        },
+        {
+          "records": 25000,
+          "phase": "writing",
+          "rss": 71950336,
+          "heapUsed": 6633670,
+          "engine": {
+            "heapSize": 6633670,
+            "heapCapacity": 8621782,
+            "extraMemorySize": 5656262,
+            "objectCount": 12700
+          }
+        },
+        {
+          "records": 30000,
+          "phase": "writing",
+          "rss": 72982528,
+          "heapUsed": 7814345,
+          "engine": {
+            "heapSize": 7814345,
+            "heapCapacity": 9810105,
+            "extraMemorySize": 6811817,
+            "objectCount": 13075
+          }
+        },
+        {
+          "records": 35000,
+          "phase": "writing",
+          "rss": 74014720,
+          "heapUsed": 8796717,
+          "engine": {
+            "heapSize": 8807497,
+            "heapCapacity": 10816265,
+            "extraMemorySize": 7785209,
+            "objectCount": 13407
+          }
+        },
+        {
+          "records": 40000,
+          "phase": "writing",
+          "rss": 75636736,
+          "heapUsed": 9989254,
+          "engine": {
+            "heapSize": 9989254,
+            "heapCapacity": 12008966,
+            "extraMemorySize": 8945142,
+            "objectCount": 13805
+          }
+        },
+        {
+          "records": 45000,
+          "phase": "writing",
+          "rss": 76025856,
+          "heapUsed": 11047518,
+          "engine": {
+            "heapSize": 11053006,
+            "heapCapacity": 13077134,
+            "extraMemorySize": 9980542,
+            "objectCount": 14154
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "writing",
+          "rss": 76910592,
+          "heapUsed": 12228114,
+          "engine": {
+            "heapSize": 12228114,
+            "heapCapacity": 14247842,
+            "extraMemorySize": 11134866,
+            "objectCount": 14515
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "closed",
+          "rss": 82087936,
+          "heapUsed": 12381153,
+          "engine": {
+            "heapSize": 17868285,
+            "heapCapacity": 19923245,
+            "extraMemorySize": 16753069,
+            "objectCount": 14688
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "collected",
+          "rss": 59772928,
+          "heapUsed": 1462978,
+          "engine": {
+            "heapSize": 1462978,
+            "heapCapacity": 2671138,
+            "extraMemorySize": 541202,
+            "objectCount": 11456
+          }
+        }
+      ]
+    },
+    {
+      "runtime": "bun",
+      "mode": "request-buffered",
+      "name": "ndjson-log",
+      "round": 3,
+      "samples": [
+        {
+          "records": 0,
+          "phase": "ready",
+          "rss": 38473728,
+          "heapUsed": 553848,
+          "engine": {
+            "heapSize": 553848,
+            "heapCapacity": 1287976,
+            "extraMemorySize": 141096,
+            "objectCount": 5446
+          }
+        },
+        {
+          "records": 5000,
+          "phase": "writing",
+          "rss": 52252672,
+          "heapUsed": 553848,
+          "engine": {
+            "heapSize": 554488,
+            "heapCapacity": 3549608,
+            "extraMemorySize": 141736,
+            "objectCount": 5446
+          }
+        },
+        {
+          "records": 10000,
+          "phase": "writing",
+          "rss": 57806848,
+          "heapUsed": 553848,
+          "engine": {
+            "heapSize": 554488,
+            "heapCapacity": 5728680,
+            "extraMemorySize": 141736,
+            "objectCount": 5446
+          }
+        },
+        {
+          "records": 15000,
+          "phase": "writing",
+          "rss": 62738432,
+          "heapUsed": 754776,
+          "engine": {
+            "heapSize": 754776,
+            "heapCapacity": 7002600,
+            "extraMemorySize": 285160,
+            "objectCount": 6321
+          }
+        },
+        {
+          "records": 20000,
+          "phase": "writing",
+          "rss": 64524288,
+          "heapUsed": 754776,
+          "engine": {
+            "heapSize": 754776,
+            "heapCapacity": 7002600,
+            "extraMemorySize": 285160,
+            "objectCount": 6321
+          }
+        },
+        {
+          "records": 25000,
+          "phase": "writing",
+          "rss": 65277952,
+          "heapUsed": 754776,
+          "engine": {
+            "heapSize": 754776,
+            "heapCapacity": 7018984,
+            "extraMemorySize": 285160,
+            "objectCount": 6321
+          }
+        },
+        {
+          "records": 30000,
+          "phase": "writing",
+          "rss": 65277952,
+          "heapUsed": 850734,
+          "engine": {
+            "heapSize": 850734,
+            "heapCapacity": 7125646,
+            "extraMemorySize": 309902,
+            "objectCount": 6907
+          }
+        },
+        {
+          "records": 35000,
+          "phase": "writing",
+          "rss": 65277952,
+          "heapUsed": 850734,
+          "engine": {
+            "heapSize": 850734,
+            "heapCapacity": 7125646,
+            "extraMemorySize": 309902,
+            "objectCount": 6907
+          }
+        },
+        {
+          "records": 40000,
+          "phase": "writing",
+          "rss": 65277952,
+          "heapUsed": 909879,
+          "engine": {
+            "heapSize": 909879,
+            "heapCapacity": 7191815,
+            "extraMemorySize": 310535,
+            "objectCount": 7385
+          }
+        },
+        {
+          "records": 45000,
+          "phase": "writing",
+          "rss": 65277952,
+          "heapUsed": 909879,
+          "engine": {
+            "heapSize": 909879,
+            "heapCapacity": 7208199,
+            "extraMemorySize": 310535,
+            "objectCount": 7385
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "writing",
+          "rss": 65277952,
+          "heapUsed": 909879,
+          "engine": {
+            "heapSize": 909879,
+            "heapCapacity": 7208199,
+            "extraMemorySize": 310535,
+            "objectCount": 7385
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "closed",
+          "rss": 65277952,
+          "heapUsed": 962716,
+          "engine": {
+            "heapSize": 962716,
+            "heapCapacity": 7218140,
+            "extraMemorySize": 320476,
+            "objectCount": 7632
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "collected",
+          "rss": 59715584,
+          "heapUsed": 805771,
+          "engine": {
+            "heapSize": 805771,
+            "heapCapacity": 1852603,
+            "extraMemorySize": 328891,
+            "objectCount": 6263
+          }
+        }
+      ]
+    },
+    {
+      "runtime": "bun",
+      "mode": "request-buffered",
+      "name": "pino",
+      "round": 3,
+      "samples": [
+        {
+          "records": 0,
+          "phase": "ready",
+          "rss": 42332160,
+          "heapUsed": 1204789,
+          "engine": {
+            "heapSize": 1204789,
+            "heapCapacity": 2144421,
+            "extraMemorySize": 325781,
+            "objectCount": 10996
+          }
+        },
+        {
+          "records": 5000,
+          "phase": "writing",
+          "rss": 61485056,
+          "heapUsed": 2309709,
+          "engine": {
+            "heapSize": 2309709,
+            "heapCapacity": 4319277,
+            "extraMemorySize": 1402909,
+            "objectCount": 11481
+          }
+        },
+        {
+          "records": 10000,
+          "phase": "writing",
+          "rss": 63303680,
+          "heapUsed": 3467295,
+          "engine": {
+            "heapSize": 3467295,
+            "heapCapacity": 5464575,
+            "extraMemorySize": 2548207,
+            "objectCount": 11793
+          }
+        },
+        {
+          "records": 15000,
+          "phase": "writing",
+          "rss": 68923392,
+          "heapUsed": 4454159,
+          "engine": {
+            "heapSize": 4454159,
+            "heapCapacity": 6460767,
+            "extraMemorySize": 3528015,
+            "objectCount": 11973
+          }
+        },
+        {
+          "records": 20000,
+          "phase": "writing",
+          "rss": 69955584,
+          "heapUsed": 5623951,
+          "engine": {
+            "heapSize": 5626303,
+            "heapCapacity": 7617535,
+            "extraMemorySize": 4668399,
+            "objectCount": 12404
+          }
+        },
+        {
+          "records": 25000,
+          "phase": "writing",
+          "rss": 70987776,
+          "heapUsed": 6621831,
+          "engine": {
+            "heapSize": 6621831,
+            "heapCapacity": 8625287,
+            "extraMemorySize": 5643383,
+            "objectCount": 12752
+          }
+        },
+        {
+          "records": 30000,
+          "phase": "writing",
+          "rss": 72019968,
+          "heapUsed": 7783727,
+          "engine": {
+            "heapSize": 7785687,
+            "heapCapacity": 9780903,
+            "extraMemorySize": 6782615,
+            "objectCount": 13109
+          }
+        },
+        {
+          "records": 35000,
+          "phase": "writing",
+          "rss": 73494528,
+          "heapUsed": 8787872,
+          "engine": {
+            "heapSize": 8796692,
+            "heapCapacity": 10803844,
+            "extraMemorySize": 7772788,
+            "objectCount": 13481
+          }
+        },
+        {
+          "records": 40000,
+          "phase": "writing",
+          "rss": 74227712,
+          "heapUsed": 9960596,
+          "engine": {
+            "heapSize": 9960596,
+            "heapCapacity": 11996516,
+            "extraMemorySize": 8916308,
+            "objectCount": 13829
+          }
+        },
+        {
+          "records": 45000,
+          "phase": "writing",
+          "rss": 75259904,
+          "heapUsed": 10995494,
+          "engine": {
+            "heapSize": 10998826,
+            "heapCapacity": 13022826,
+            "extraMemorySize": 9926234,
+            "objectCount": 14183
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "writing",
+          "rss": 76292096,
+          "heapUsed": 12152622,
+          "engine": {
+            "heapSize": 12152622,
+            "heapCapacity": 14172366,
+            "extraMemorySize": 11059390,
+            "objectCount": 14540
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "closed",
+          "rss": 82337792,
+          "heapUsed": 12305629,
+          "engine": {
+            "heapSize": 17874581,
+            "heapCapacity": 19978709,
+            "extraMemorySize": 16759381,
+            "objectCount": 14713
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "collected",
+          "rss": 59678720,
+          "heapUsed": 1462832,
+          "engine": {
+            "heapSize": 1462832,
+            "heapCapacity": 2687488,
+            "extraMemorySize": 541168,
+            "objectCount": 11455
+          }
+        }
+      ]
+    },
+    {
+      "runtime": "bun",
+      "mode": "request-buffered",
+      "name": "ndjson-log",
+      "round": 4,
+      "samples": [
+        {
+          "records": 0,
+          "phase": "ready",
+          "rss": 38645760,
+          "heapUsed": 552392,
+          "engine": {
+            "heapSize": 552392,
+            "heapCapacity": 1287976,
+            "extraMemorySize": 141096,
+            "objectCount": 5433
+          }
+        },
+        {
+          "records": 5000,
+          "phase": "writing",
+          "rss": 52158464,
+          "heapUsed": 552392,
+          "engine": {
+            "heapSize": 553032,
+            "heapCapacity": 3549608,
+            "extraMemorySize": 141736,
+            "objectCount": 5433
+          }
+        },
+        {
+          "records": 10000,
+          "phase": "writing",
+          "rss": 57778176,
+          "heapUsed": 552392,
+          "engine": {
+            "heapSize": 553032,
+            "heapCapacity": 5728680,
+            "extraMemorySize": 141736,
+            "objectCount": 5433
+          }
+        },
+        {
+          "records": 15000,
+          "phase": "writing",
+          "rss": 62251008,
+          "heapUsed": 753580,
+          "engine": {
+            "heapSize": 753580,
+            "heapCapacity": 7003212,
+            "extraMemorySize": 285772,
+            "objectCount": 6303
+          }
+        },
+        {
+          "records": 20000,
+          "phase": "writing",
+          "rss": 64626688,
+          "heapUsed": 753580,
+          "engine": {
+            "heapSize": 753580,
+            "heapCapacity": 7003212,
+            "extraMemorySize": 285772,
+            "objectCount": 6303
+          }
+        },
+        {
+          "records": 25000,
+          "phase": "writing",
+          "rss": 65658880,
+          "heapUsed": 753580,
+          "engine": {
+            "heapSize": 753580,
+            "heapCapacity": 7019596,
+            "extraMemorySize": 285772,
+            "objectCount": 6303
+          }
+        },
+        {
+          "records": 30000,
+          "phase": "writing",
+          "rss": 66396160,
+          "heapUsed": 841090,
+          "engine": {
+            "heapSize": 841090,
+            "heapCapacity": 7134450,
+            "extraMemorySize": 302322,
+            "objectCount": 6881
+          }
+        },
+        {
+          "records": 35000,
+          "phase": "writing",
+          "rss": 66396160,
+          "heapUsed": 841090,
+          "engine": {
+            "heapSize": 841090,
+            "heapCapacity": 7134450,
+            "extraMemorySize": 302322,
+            "objectCount": 6881
+          }
+        },
+        {
+          "records": 40000,
+          "phase": "writing",
+          "rss": 66396160,
+          "heapUsed": 900690,
+          "engine": {
+            "heapSize": 900690,
+            "heapCapacity": 7184322,
+            "extraMemorySize": 303042,
+            "objectCount": 7367
+          }
+        },
+        {
+          "records": 45000,
+          "phase": "writing",
+          "rss": 66396160,
+          "heapUsed": 900690,
+          "engine": {
+            "heapSize": 900690,
+            "heapCapacity": 7200706,
+            "extraMemorySize": 303042,
+            "objectCount": 7367
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "writing",
+          "rss": 66396160,
+          "heapUsed": 900690,
+          "engine": {
+            "heapSize": 900690,
+            "heapCapacity": 7200706,
+            "extraMemorySize": 303042,
+            "objectCount": 7367
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "closed",
+          "rss": 66543616,
+          "heapUsed": 953527,
+          "engine": {
+            "heapSize": 953527,
+            "heapCapacity": 7210647,
+            "extraMemorySize": 312983,
+            "objectCount": 7614
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "collected",
+          "rss": 60506112,
+          "heapUsed": 806571,
+          "engine": {
+            "heapSize": 806571,
+            "heapCapacity": 1854971,
+            "extraMemorySize": 331259,
+            "objectCount": 6249
+          }
+        }
+      ]
+    },
+    {
+      "runtime": "bun",
+      "mode": "request-buffered",
+      "name": "pino",
+      "round": 4,
+      "samples": [
+        {
+          "records": 0,
+          "phase": "ready",
+          "rss": 42557440,
+          "heapUsed": 1205205,
+          "engine": {
+            "heapSize": 1205205,
+            "heapCapacity": 2144389,
+            "extraMemorySize": 325749,
+            "objectCount": 11000
+          }
+        },
+        {
+          "records": 5000,
+          "phase": "writing",
+          "rss": 61788160,
+          "heapUsed": 2319727,
+          "engine": {
+            "heapSize": 2319727,
+            "heapCapacity": 4329647,
+            "extraMemorySize": 1413279,
+            "objectCount": 11454
+          }
+        },
+        {
+          "records": 10000,
+          "phase": "writing",
+          "rss": 63574016,
+          "heapUsed": 3478498,
+          "engine": {
+            "heapSize": 3478498,
+            "heapCapacity": 5476482,
+            "extraMemorySize": 2560114,
+            "objectCount": 11751
+          }
+        },
+        {
+          "records": 15000,
+          "phase": "writing",
+          "rss": 69210112,
+          "heapUsed": 4465134,
+          "engine": {
+            "heapSize": 4465134,
+            "heapCapacity": 6472478,
+            "extraMemorySize": 3539726,
+            "objectCount": 11930
+          }
+        },
+        {
+          "records": 20000,
+          "phase": "writing",
+          "rss": 70242304,
+          "heapUsed": 5642199,
+          "engine": {
+            "heapSize": 5644747,
+            "heapCapacity": 7618715,
+            "extraMemorySize": 4685963,
+            "objectCount": 12416
+          }
+        },
+        {
+          "records": 25000,
+          "phase": "writing",
+          "rss": 71127040,
+          "heapUsed": 6639559,
+          "engine": {
+            "heapSize": 6639559,
+            "heapCapacity": 8642631,
+            "extraMemorySize": 5660727,
+            "objectCount": 12751
+          }
+        },
+        {
+          "records": 30000,
+          "phase": "writing",
+          "rss": 72306688,
+          "heapUsed": 7802325,
+          "engine": {
+            "heapSize": 7802325,
+            "heapCapacity": 9796549,
+            "extraMemorySize": 6798261,
+            "objectCount": 13131
+          }
+        },
+        {
+          "records": 35000,
+          "phase": "writing",
+          "rss": 73781248,
+          "heapUsed": 8816779,
+          "engine": {
+            "heapSize": 8816779,
+            "heapCapacity": 10840251,
+            "extraMemorySize": 7792811,
+            "objectCount": 13468
+          }
+        },
+        {
+          "records": 40000,
+          "phase": "writing",
+          "rss": 74813440,
+          "heapUsed": 9982789,
+          "engine": {
+            "heapSize": 9996509,
+            "heapCapacity": 12031693,
+            "extraMemorySize": 8951485,
+            "objectCount": 13836
+          }
+        },
+        {
+          "records": 45000,
+          "phase": "writing",
+          "rss": 75415552,
+          "heapUsed": 11041137,
+          "engine": {
+            "heapSize": 11057209,
+            "heapCapacity": 13081273,
+            "extraMemorySize": 9984681,
+            "objectCount": 14163
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "writing",
+          "rss": 76447744,
+          "heapUsed": 12222319,
+          "engine": {
+            "heapSize": 12222319,
+            "heapCapacity": 14241855,
+            "extraMemorySize": 11128879,
+            "objectCount": 14535
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "closed",
+          "rss": 81985536,
+          "heapUsed": 12375358,
+          "engine": {
+            "heapSize": 17960674,
+            "heapCapacity": 20031826,
+            "extraMemorySize": 16845266,
+            "objectCount": 14708
+          }
+        },
+        {
+          "records": 50000,
+          "phase": "collected",
+          "rss": 59482112,
+          "heapUsed": 1463346,
+          "engine": {
+            "heapSize": 1463346,
+            "heapCapacity": 2687554,
+            "extraMemorySize": 541234,
+            "objectCount": 11459
+          }
+        }
+      ]
+    }
+  ]
+}
