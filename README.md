@@ -1,14 +1,12 @@
 # ndjson-log
 
-Zero-dependency, high-performance **NDJSON logger** for **Bun** and **Node.js**.
-
-Built as a lightweight, compiled-binary-friendly alternative to Pino + `pino-pretty`: no worker threads, no transitive packages, fast direct `JSON.stringify` serialization, built-in ANSI pretty output for development, redaction, custom serializers, and a non-blocking async batching transport for external collectors.
+A structured logger for **Bun** and **Node.js 20+**. Write newline-delimited JSON to stdout or files, print readable development logs, or send batches to a collector.
 
 ## Why ndjson-log?
 
-- **Zero runtime dependencies.** JSON, pretty printing and batching are included.
-- **No worker threads.** Pretty printing runs in-process. HTTP senders use a bounded queue.
-- **Tested with Bun and Node.js.** CI also checks a compiled Bun executable.
+- **Zero runtime dependencies.** The package includes JSON serialization, redaction, pretty printing and batching.
+- **No worker threads.** Formatting and sender callbacks run in the application process. A sender can return a promise so the logger can limit concurrent requests.
+- **Compiled Bun support.** CI runs a standalone executable built from the packed library. See [tested runtimes](#tested-runtimes) for coverage.
 
 ## Installation
 
@@ -39,7 +37,7 @@ Strings are messages. Pass a record to add top-level fields, or an `Error` to po
 
 ## Benchmarks
 
-Median records per second for the packed package and Pino 10.4.0 on Linux x64, Intel Core Ultra 5 125H. Each sample writes 10,000 records to a temporary file with ISO timestamps, string severity, environment and PID. Timings include the final drain, file sync and close. The table shows five measured rounds after two warmups.
+The table shows **records per second** for the packed `ndjson-log` 0.1.0 and Pino 10.4.0 on Linux x64 (Intel Core Ultra 5 125H). Each round writes 10,000 records to a fresh temporary file. Rates use the median elapsed time of five rounds after two warmups, including drain, file sync and close. The ndjson-log benchmark explicitly calls `fsync`. The logger itself does not.
 
 | Workload | Bun 1.5.0 ndjson-log | Bun Pino | Node 24.12.0 ndjson-log | Node Pino |
 |---|---:|---:|---:|---:|
@@ -49,9 +47,11 @@ Median records per second for the packed package and Pino 10.4.0 on Linux x64, I
 | Error, sync | 305,171 | 240,900 | 189,990 | 165,003 |
 | Pretty, sync | 340,866 | 133,844 | 225,018 | 78,164 |
 
-Buffered ndjson-log batches synchronous writes. Pino uses asynchronous writes. Pretty output uses pino-pretty 13.2.0 in-process for the comparison. Results vary with workload and storage. Under sustained overload, bounded queues can drop records.
+The JSON cases use ISO timestamps, string levels, environment and PID. The request includes five HTTP and tenant fields. The mixin adds a request ID from `AsyncLocalStorage`. The error case reuses one error per process. Pretty printing runs in-process with colors disabled and uses pino-pretty 13.2.0 for Pino.
 
-See the [benchmark guide](https://github.com/polybot-platform/ndjson-log/tree/main/bench) for reproduction steps, individual samples, startup, memory, bundle size and latency under backpressure.
+Both buffered writers use a 4,096 threshold on ASCII inputs. ndjson-log groups synchronous writes. Pino schedules asynchronous writes. File throughput depends on storage and workload. For request latency, memory snapshots and dropped records under load, see the [overload measurements](https://github.com/polybot-platform/ndjson-log/blob/f009c1ba240cde13afd37f23c56821da3e3cfcdb/bench/README.md#recorded-overload-results).
+
+[Reproduction commands and methodology](https://github.com/polybot-platform/ndjson-log/blob/f009c1ba240cde13afd37f23c56821da3e3cfcdb/bench/README.md) · [Bun samples](https://github.com/polybot-platform/ndjson-log/blob/f009c1ba240cde13afd37f23c56821da3e3cfcdb/bench/results/bun.json) · [Node samples](https://github.com/polybot-platform/ndjson-log/blob/f009c1ba240cde13afd37f23c56821da3e3cfcdb/bench/results/node.json) · [Latency samples](https://github.com/polybot-platform/ndjson-log/blob/f009c1ba240cde13afd37f23c56821da3e3cfcdb/bench/results/latency.json)
 
 ## Features & API
 
@@ -235,9 +235,11 @@ const logger = createLogger({
 await logger.flushAsync()
 ```
 
-### Compiled Binaries (`bun build --compile`)
+## Tested runtimes
 
-Because `ndjson-log` has zero runtime dependencies and never spawns worker threads or resolves dynamic transport modules by path, it works out of the box inside Bun single-file executables in both dev and production modes.
+CI runs the test suite on Linux with Node.js 20, 22, 24 and Bun, and on macOS and Windows with Node.js 24 and Bun. Windows skips the POSIX SIGTERM test because that signal terminates the process there without invoking the handler. Natural and explicit shutdown tests run on all three platforms.
+
+The Linux package check compiles an ESM consumer with `bun build --compile`, removes its installed dependencies, then verifies buffered JSON and pretty output from the executable. Deno compatibility is unverified.
 
 ## Development
 
@@ -246,8 +248,6 @@ bun install
 bun run verify     # lint (Biome), type-check (tsc), build, Bun tests, Node tests
 bun run format     # auto-format with Biome
 ```
-
-CI runs the suite on Linux with Node 20, 22, 24 and Bun, and on macOS and Windows with Node 24 and Bun. The POSIX SIGTERM test is excluded on Windows, where sending this signal terminates the process without invoking the handler. Natural and explicit shutdown tests run everywhere.
 
 Run `npm run test:package` with Node, npm and Bun installed to pack and install the tarball offline, type-check its public API, and run Node, Bun and a compiled standalone consumer. CI runs this check on Linux.
 
