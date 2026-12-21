@@ -79,6 +79,9 @@ function flushBeforeExit(): void {
   for (const flush of [...bufferedFlushes]) flush()
 }
 
+// How long a full disk is left alone before the next record tries it again.
+const DISK_FULL_RETRY_MS = 1000
+
 /** Write synchronously while the descriptor accepts data. When a nonblocking
  * descriptor stalls, retry on timers so the event loop can drain the pipe. */
 export function createFdWriter(options: FdWriterOptions): LogWriter {
@@ -100,6 +103,11 @@ export function createFdWriter(options: FdWriterOptions): LogWriter {
   let failed = false
   let warned = false
   let partial = false
+  // Set while the disk is full. Records are dropped until retryAt.
+  let diskFull: unknown
+  let retryAt = 0
+  // Whether the last short write stopped inside a line.
+  let lineOpen = false
   let buffer = ''
   let pending: Buffer | undefined
   let queuedBytes = 0
@@ -114,7 +122,7 @@ export function createFdWriter(options: FdWriterOptions): LogWriter {
       else if (!warned) {
         warned = true
         process.emitWarning(
-          `Log fd ${fd} dropped ${droppedBytes} bytes${failed ? ' and was disabled' : ''}: ${String(error)}`,
+          `Log fd ${fd} dropped ${droppedBytes} bytes${failed ? ' and was disabled' : diskFull ? ' and will retry' : ''}: ${String(error)}`,
         )
       }
     } catch {
@@ -141,7 +149,13 @@ export function createFdWriter(options: FdWriterOptions): LogWriter {
   const fail = (error: unknown, remaining: number, transient = false): void => {
     // A partially emitted record may already be on the wire. Disable this
     // writer rather than appending a new record to that fragment.
-    failed = !transient || partial
+    // A full disk can recover, so close the fragment with a newline later.
+    const code = (error as NodeJS.ErrnoException)?.code
+    if (code === 'ENOSPC' || code === 'EDQUOT') {
+      diskFull = error
+      retryAt = performance.now() + DISK_FULL_RETRY_MS
+      partial = false
+    } else failed = !transient || partial
     const droppedBytes = remaining + queuedBytes
     buffer = ''
     queuedBytes = 0
@@ -150,6 +164,11 @@ export function createFdWriter(options: FdWriterOptions): LogWriter {
   }
 
   const send = (chunk: string | Buffer): void => {
+    let separator = 0
+    if (diskFull && lineOpen && typeof chunk === 'string') {
+      chunk = `\n${chunk}`
+      separator = 1
+    }
     let bytes = Buffer.byteLength(chunk)
     while (bytes > 0) {
       let written = 0
@@ -162,7 +181,7 @@ export function createFdWriter(options: FdWriterOptions): LogWriter {
       } catch (error) {
         const code = (error as NodeJS.ErrnoException)?.code
         if (code !== 'EAGAIN' && code !== 'EWOULDBLOCK' && code !== 'EINTR') {
-          fail(error, bytes)
+          fail(error, bytes - separator)
           return
         }
         reason = error
@@ -190,15 +209,22 @@ export function createFdWriter(options: FdWriterOptions): LogWriter {
       }
       // A short write can end in the middle of a UTF-8 code point.
       partial = true
+      separator = 0
       bytes -= written
-      chunk = (typeof chunk === 'string' ? Buffer.from(chunk) : chunk).subarray(
-        written,
-      )
+      const data = typeof chunk === 'string' ? Buffer.from(chunk) : chunk
+      lineOpen = data[written - 1] !== 10
+      chunk = data.subarray(written)
       retries = 0
     }
     partial = false
+    lineOpen = false
     pending = undefined
     retries = 0
+    if (diskFull) {
+      // Warn again if the disk fills up another time.
+      diskFull = undefined
+      warned = false
+    }
   }
 
   function flush(): void {
@@ -220,6 +246,10 @@ export function createFdWriter(options: FdWriterOptions): LogWriter {
 
   const write = (chunk: string): void => {
     if (closed || failed) return
+    if (diskFull && performance.now() < retryAt) {
+      report(diskFull, Buffer.byteLength(chunk))
+      return
+    }
     if (pending) {
       const size = Buffer.byteLength(chunk)
       if (pending.length + queuedBytes + size > maxPendingBytes) {

@@ -31,8 +31,14 @@ const logger = createLogger({
 logger.info('Server listening on port 3000')
 // {"level":"info","time":"2026-12-20T22:58:00.123Z","env":"production","pid":1234,"msg":"Server listening on port 3000"}
 
-logger.info({ method: 'POST', path: '/api/chat', status: 200 }, 'Request handled')
-logger.error({ err: new Error('Upstream timeout'), statusCode: 502 }, 'Provider failed')
+logger.info(
+  { method: 'POST', path: '/api/chat', status: 200 },
+  'Request handled',
+)
+logger.error(
+  { err: new Error('Upstream timeout'), statusCode: 502 },
+  'Provider failed',
+)
 ```
 
 Strings are messages. Pass a record to add top-level fields, or an `Error` to populate `err`. Arrays, dates, numbers, booleans, bigints and `null` go under `value`. A record whose `toJSON()` returns an array or scalar also uses `value`. Undefined, functions and symbols are omitted. A message that is not a string, such as a caught error passed second, is converted with `String()`.
@@ -43,13 +49,13 @@ These historical measurements predate the serialization and queue changes. See t
 
 The table shows **records per second** for the packed `ndjson-log` 0.1.0 and Pino 10.4.0 on Linux x64 (Intel Core Ultra 5 125H). Each round writes 10,000 records to a fresh temporary file. Rates use the median elapsed time of five rounds after two warmups, including drain, file sync and close. The ndjson-log benchmark explicitly calls `fsync`. The logger itself does not.
 
-| Workload | Bun 1.5.0 ndjson-log | Bun Pino | Node 24.12.0 ndjson-log | Node Pino |
-|---|---:|---:|---:|---:|
-| Structured request, sync | 641,112 | 330,153 | 463,774 | 282,630 |
-| Structured request, buffered | 847,063 | 296,746 | 635,975 | 201,830 |
-| Request with mixin, sync | 537,707 | 289,069 | 374,132 | 251,486 |
-| Error, sync | 305,171 | 240,900 | 189,990 | 165,003 |
-| Pretty, sync | 340,866 | 133,844 | 225,018 | 78,164 |
+| Workload                     | Bun 1.5.0 ndjson-log | Bun Pino | Node 24.12.0 ndjson-log | Node Pino |
+| ---------------------------- | -------------------: | -------: | ----------------------: | --------: |
+| Structured request, sync     |              641,112 |  330,153 |                 463,774 |   282,630 |
+| Structured request, buffered |              847,063 |  296,746 |                 635,975 |   201,830 |
+| Request with mixin, sync     |              537,707 |  289,069 |                 374,132 |   251,486 |
+| Error, sync                  |              305,171 |  240,900 |                 189,990 |   165,003 |
+| Pretty, sync                 |              340,866 |  133,844 |                 225,018 |    78,164 |
 
 The JSON cases use ISO timestamps, string levels, environment and PID. The request includes five HTTP and tenant fields. The mixin adds a request ID from `AsyncLocalStorage`. The error case reuses one error per process. Pretty printing runs in-process with colors disabled and uses pino-pretty 13.2.0 for Pino.
 
@@ -61,12 +67,12 @@ Both buffered writers use a 4,096 threshold on ASCII inputs. ndjson-log groups s
 
 Import named exports from `ndjson-log`. The supported API covers creating loggers, configuring destinations and connecting custom writers. The only other package entry point is `ndjson-log/package.json` for metadata. Files under `dist/` are private.
 
-| Purpose | Runtime exports | TypeScript types |
-|---|---|---|
-| Logging | `createLogger` | `Logger`, `LoggerOptions`, `LogFn`, `LogLevel`, `LogLevelWithSilent` |
-| Record options | Configured on the logger | `TimestampOption`, `RedactConfig`, `Serializers` |
-| Output destinations | `createStdoutDestination`, `createFileDestination`, `createPrettyDestination`, `createBatchDestination` | `DestinationConfig`, `PrettyOptions`, `BatchDestinationOptions` |
-| Writers | `createStdoutWriter`, `createFileWriter`, `createFdWriter` | `LogWriter`, `StdoutWriterOptions`, `FileWriterOptions`, `FdWriterOptions` |
+| Purpose             | Runtime exports                                                                                         | TypeScript types                                                           |
+| ------------------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Logging             | `createLogger`                                                                                          | `Logger`, `LoggerOptions`, `LogFn`, `LogLevel`, `LogLevelWithSilent`       |
+| Record options      | Configured on the logger                                                                                | `TimestampOption`, `RedactConfig`, `Serializers`                           |
+| Output destinations | `createStdoutDestination`, `createFileDestination`, `createPrettyDestination`, `createBatchDestination` | `DestinationConfig`, `PrettyOptions`, `BatchDestinationOptions`            |
+| Writers             | `createStdoutWriter`, `createFileWriter`, `createFdWriter`                                              | `LogWriter`, `StdoutWriterOptions`, `FileWriterOptions`, `FdWriterOptions` |
 
 A destination selects a format and optional minimum level. Its writer receives the formatted text. Use a custom writer to capture complete records while keeping the logger's serialization, field precedence and redaction rules.
 
@@ -75,7 +81,9 @@ import { createLogger, type LogWriter } from 'ndjson-log'
 
 const lines: string[] = []
 const writer: LogWriter = {
-  write(line) { lines.push(line) },
+  write(line) {
+    lines.push(line)
+  },
   flush() {},
   close() {},
 }
@@ -93,14 +101,14 @@ console.log(JSON.parse(lines[0]).token) // [REDACTED]
 
 The following implementation details were removed from the package entry point before 1.0. Direct imports of these names will break. The logger methods and destination factories are unchanged.
 
-| Former exports | Migration |
-|---|---|
-| `LOG_LEVELS`, `LOG_LEVEL_WEIGHTS` | Use `LogLevel` or `LogLevelWithSilent` for typing and `logger.isLevelEnabled(level)` to check whether a record would be written. Keep an application-owned list if you need to enumerate levels. |
-| `LEVEL_JSON_PREFIX`, `LEVEL_JSON_EPOCH_PREFIX`, `LEVEL_JSON_NO_TIME_PREFIX`, `getIsoTimestamp` | Set `timestamp` to `'iso'`, `'epoch'` or `false`. For a standalone UTC timestamp use `new Date().toISOString()`. |
-| `formatJsonLine`, `FormatJsonLineParams`, `serializeBindings`, `serializeFieldsFragment`, `SerializeFieldsOptions` | Use `base`, `child()` and per-call fields. Capture complete lines as above. Partial JSON fragments have no public equivalent. |
-| `formatPrettyLine`, `FormatPrettyLineParams` | Pass the writer to `createPrettyDestination({ writer, colorize: false })` and use `PrettyOptions` for formatting. |
-| `compileRedactor`, `CompiledRedactor`, `redactObject` | Pass a `RedactConfig` as `createLogger({ redact })`. Redaction applies to log output. There is no standalone object redaction API. |
-| `serializeError`, `serializeValueSafe` | Call `logger.error(err)` or log structured fields. Supply `serializers` for field-specific conversions. For a plain record, parse a captured JSON line. |
+| Former exports                                                                                                     | Migration                                                                                                                                                                                        |
+| ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `LOG_LEVELS`, `LOG_LEVEL_WEIGHTS`                                                                                  | Use `LogLevel` or `LogLevelWithSilent` for typing and `logger.isLevelEnabled(level)` to check whether a record would be written. Keep an application-owned list if you need to enumerate levels. |
+| `LEVEL_JSON_PREFIX`, `LEVEL_JSON_EPOCH_PREFIX`, `LEVEL_JSON_NO_TIME_PREFIX`, `getIsoTimestamp`                     | Set `timestamp` to `'iso'`, `'epoch'` or `false`. For a standalone UTC timestamp use `new Date().toISOString()`.                                                                                 |
+| `formatJsonLine`, `FormatJsonLineParams`, `serializeBindings`, `serializeFieldsFragment`, `SerializeFieldsOptions` | Use `base`, `child()` and per-call fields. Capture complete lines as above. Partial JSON fragments have no public equivalent.                                                                    |
+| `formatPrettyLine`, `FormatPrettyLineParams`                                                                       | Pass the writer to `createPrettyDestination({ writer, colorize: false })` and use `PrettyOptions` for formatting.                                                                                |
+| `compileRedactor`, `CompiledRedactor`, `redactObject`                                                              | Pass a `RedactConfig` as `createLogger({ redact })`. Redaction applies to log output. There is no standalone object redaction API.                                                               |
+| `serializeError`, `serializeValueSafe`                                                                             | Call `logger.error(err)` or log structured fields. Supply `serializers` for field-specific conversions. For a plain record, parse a captured JSON line.                                          |
 
 ## Logger configuration
 
@@ -152,9 +160,9 @@ const logger = createLogger({
 ### Timestamps
 
 ```ts
-createLogger({ timestamp: 'iso' })   // default: ms-cached UTC ISO-8601 string
+createLogger({ timestamp: 'iso' }) // default: ms-cached UTC ISO-8601 string
 createLogger({ timestamp: 'epoch' }) // Unix milliseconds (number)
-createLogger({ timestamp: false })   // omit "time"
+createLogger({ timestamp: false }) // omit "time"
 ```
 
 ### Redaction & Custom Serializers
@@ -213,11 +221,11 @@ const logger = createLogger({
 
 Delivery is **best effort**. Each destination handles its own failures. A successful `flushAsync()` means the drain finished, even if a writer dropped data or a sender rejected a batch. Use the callbacks below to track losses.
 
-| Destination | `flush()` | `await flushAsync()` | Root `close()` |
-|---|---|---|---|
-| Stdout, including default pretty output | Flushes buffered data unless a retry is scheduled | Waits for pending retries to finish or give up | Makes a final attempt and leaves stdout open |
-| File | Flushes buffered data unless a retry is scheduled | Waits for the same retries as stdout | Makes a final attempt and closes the file descriptor |
-| Batch | Requests dispatch, including a partial batch | Waits for the queue to empty and active sends to settle | Stops intake and requests dispatch as capacity becomes available, without waiting |
+| Destination                             | `flush()`                                         | `await flushAsync()`                                    | Root `close()`                                                                    |
+| --------------------------------------- | ------------------------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Stdout, including default pretty output | Flushes buffered data unless a retry is scheduled | Waits for pending retries to finish or give up          | Makes a final attempt and leaves stdout open                                      |
+| File                                    | Flushes buffered data unless a retry is scheduled | Waits for the same retries as stdout                    | Makes a final attempt and closes the file descriptor                              |
+| Batch                                   | Requests dispatch, including a partial batch      | Waits for the queue to empty and active sends to settle | Stops intake and requests dispatch as capacity becomes available, without waiting |
 
 ### Stdout and files
 
@@ -225,7 +233,8 @@ Each writer preserves the order of retained chunks. Separate writers and process
 
 - **Buffering.** The default writes immediately. With `sync: false`, a writer groups chunks until it reaches `minLength` (4,096 characters by default) or its timer fires (100 ms by default). Both modes use `writeSync`. A blocking descriptor can block the event loop.
 - **Backpressure.** Short writes resume at the next UTF-8 byte. Set `maxRetries` (default 10, zero disables retries) and `maxPendingBytes` (default 4 MiB, positive integer) on the writer, destination or default stdout logger. Retry delays double from 1 ms up to 512 ms and reset on progress. During a stall, the byte limit covers the unwritten tail and queued chunks. The writer drops chunks that would exceed the limit.
-- **Failures.** Exhausting retries discards pending data. A permanent failure or an abandoned partial write disables the writer. A partial record may already have reached the destination. Pass `onError(error, droppedBytes)` to the writer or destination factory to observe failures. The default warns once per writer. Opening a file can still throw.
+- **Failures.** Exhausting retries discards pending data. A permanent failure other than a full disk, or an abandoned partial write, disables the writer. A partial record may already have reached the destination. Pass `onError(error, droppedBytes)` to the writer or destination factory to observe failures. The default warns once per writer. Opening a file can still throw.
+- **Full disk.** When the disk or quota is full, the writer drops records and reports each loss. After one second, the next record tries again, and logging resumes once a write succeeds. If a record was cut off, the next one starts on a new line, so an attempt that runs out of space can leave one incomplete line in the file. Skip lines that fail to parse.
 - **File reopening.** Files append by default. If you relied on the previous behavior of clearing the file at startup, pass `append: false`. This truncates the file immediately on open.
 
 For a custom writer, set `onWriterError(error)` on the destination to observe thrown errors and rejected drains. The default warns once per destination.
