@@ -1,6 +1,6 @@
 {
   "name": "ndjson-log",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Zero-dependency, high-performance NDJSON logger for Bun and Node.js with built-in pretty printing and async batching transports.",
   "license": "MIT",
   "type": "module",
