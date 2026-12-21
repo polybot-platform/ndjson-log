@@ -18,7 +18,7 @@ Preparation builds the project, packs the npm artifact and installs it offline u
 
 ## Throughput and startup
 
-[Node results](results/node.json) and [Bun results](results/bun.json) contain the environment, versions, individual samples and median throughput. Each runtime, logger and workload gets a fresh process. Two warmup rounds precede five measured rounds of 10,000 records each. Each round opens a fresh temporary file. Throughput is records divided by median elapsed seconds.
+[Node results](results/node.json) and [Bun results](results/bun.json) contain the environment, versions, individual samples and median throughput. Each runtime, logger and workload gets five fresh processes, alternating between loggers. In each process, two warmup rounds precede five measured rounds of 10,000 records. The median covers all 25 measured rounds, so one slow process cannot decide a result. Each round opens a fresh temporary file. Throughput is records divided by median elapsed seconds.
 
 - All JSON workloads use ISO timestamps, string severity, environment and PID. The synthetic inputs are in [throughput.mjs](fixture/throughput.mjs). Child bindings and AsyncLocalStorage exercise request context. The error case reuses one Error per process. Libraries can differ in their representation of errors.
 - Sync and buffered modes are separate. Both buffered configurations use a 4,096 threshold with ASCII requests. Pino uses asynchronous writes. ndjson-log groups synchronous writes.
@@ -41,12 +41,12 @@ Medians across three trials per row on the same Linux host as the throughput run
 
 | Runtime | Scenario | Request p95 / p99 (ms) | Loop delay p95 / p99 (ms) | Received | Dropped | Drain (ms) | RSS (MiB) |
 |---|---|---:|---:|---:|---:|---:|---:|
-| Bun | disabled | 0.13 / 0.19 | 0.09 / 0.77 | 0 | 0 | 0.3 | 63.6 |
-| Bun | stdout | 0.16 / 0.42 | 0.38 / 3.16 | 5,310 | 26,690 | 522.3 | 79.4 |
-| Bun | batch | 0.26 / 0.52 | 0.39 / 1.02 | 2,432 | 29,568 | 82.9 | 74.5 |
-| Node | disabled | 1.01 / 2.32 | 0.38 / 3.06 | 0 | 0 | 0.2 | 247.8 |
-| Node | stdout | 1.18 / 2.87 | 0.39 / 4.01 | 14,251 | 17,749 | 510.9 | 263.0 |
-| Node | batch | 1.18 / 2.49 | 0.33 / 3.10 | 9,216 | 22,784 | 89.0 | 249.2 |
+| Bun | disabled | 0.12 / 0.28 | 0.11 / 0.52 | 0 | 0 | 0.3 | 63.4 |
+| Bun | stdout | 0.16 / 0.55 | 0.70 / 1.26 | 5,519 | 26,481 | 506.7 | 78.1 |
+| Bun | batch | 0.19 / 0.41 | 0.26 / 0.61 | 1,856 | 30,144 | 88.4 | 74.5 |
+| Node | disabled | 1.03 / 2.39 | 0.39 / 3.66 | 0 | 0 | 0.2 | 248.7 |
+| Node | stdout | 1.24 / 2.99 | 0.47 / 3.58 | 14,876 | 17,124 | 504.6 | 255.1 |
+| Node | batch | 1.14 / 2.53 | 0.36 / 3.64 | 8,128 | 23,872 | 86.7 | 250.1 |
 
 ## Serialization and queue microbenchmarks
 

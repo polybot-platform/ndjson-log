@@ -17,7 +17,8 @@ const dir = mkdtempSync(join(tmpdir(), 'nd-throughput-'))
 const json = (path) => JSON.parse(readFileSync(path, 'utf8'))
 const records = 10000,
   warmups = 2,
-  runs = 5
+  runs = 5,
+  processes = 5
 const names = ['ndjson-log', 'pino']
 const median = (values) =>
   values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)]
@@ -91,6 +92,7 @@ try {
       records,
       warmups,
       runs,
+      processes,
       startup: [],
       throughput: [],
     }
@@ -119,14 +121,23 @@ try {
       'error',
       'pretty',
     ]) {
+      // One process can settle on slower machine code or a busier core. Alternate
+      // loggers across several processes and pool their measured rounds.
+      const pooled = { 'ndjson-log': [], pino: [] }
+      for (let i = 0; i < processes; i++) {
+        for (const name of names) {
+          const { samples } = measure(
+            runtime,
+            name,
+            mode,
+            records,
+            runs + warmups,
+          )
+          pooled[name].push(...samples.slice(warmups))
+        }
+      }
       for (const name of names) {
-        const samples = measure(
-          runtime,
-          name,
-          mode,
-          records,
-          runs + warmups,
-        ).samples.slice(warmups)
+        const samples = pooled[name]
         const ops = Math.round(
           (records * 1000) / median(samples.map((s) => s.totalMs)),
         )
