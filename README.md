@@ -87,6 +87,8 @@ All benchmarks compare `ndjson-log` against `pino` 10.4 (+ `pino-pretty` 13.2) c
 
 Supported levels: `'trace' | 'debug' | 'info' | 'warn' | 'error' | 'fatal' | 'silent'`.
 
+Invalid levels, including destination thresholds and runtime changes, throw before taking effect. Buffer thresholds, batch sizes, queue limits and concurrency must be positive safe integers. Timer intervals accept whole milliseconds from 1 through 2,147,483,647.
+
 Disabled levels are bound to a shared no-op function, and you can change the level at runtime:
 
 ```ts

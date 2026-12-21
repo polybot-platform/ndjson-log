@@ -68,3 +68,11 @@ export const LEVEL_JSON_NO_TIME_PREFIX: Record<LogLevel, string> = {
   error: '{"level":"error",',
   fatal: '{"level":"fatal",',
 }
+
+export function validateLevel(level: unknown, name = 'level'): void {
+  if (typeof level !== 'string' || !Object.hasOwn(LOG_LEVEL_WEIGHTS, level)) {
+    throw new RangeError(
+      `${name} must be one of ${LOG_LEVELS.join(', ')}, silent`,
+    )
+  }
+}

@@ -1,6 +1,6 @@
 import fs, { closeSync, mkdirSync, openSync } from 'node:fs'
 import { dirname } from 'node:path'
-import type { LogLevelWithSilent } from './levels.js'
+import { type LogLevelWithSilent, validateLevel } from './levels.js'
 import type { PrettyOptions } from './pretty.js'
 
 /**
@@ -43,6 +43,28 @@ export interface FdWriterOptions extends StdoutWriterOptions {
   closeOnExit?: boolean
 }
 
+function validateLimit(name: string, value: number): void {
+  if (!Number.isSafeInteger(value) || value < 1) {
+    throw new RangeError(`${name} must be a positive safe integer`)
+  }
+  if (name === 'flushIntervalMs' && value > 2_147_483_647) {
+    throw new RangeError('flushIntervalMs exceeds the maximum timer delay')
+  }
+}
+
+export function validateBuffer(options: StdoutWriterOptions): void {
+  if (options.sync !== undefined && typeof options.sync !== 'boolean')
+    throw new TypeError('sync must be a boolean')
+  if (options.minLength !== undefined)
+    validateLimit('minLength', options.minLength)
+  if (options.flushIntervalMs !== undefined)
+    validateLimit('flushIntervalMs', options.flushIntervalMs)
+}
+
+function validateThreshold(level?: LogLevelWithSilent): void {
+  if (level !== undefined) validateLevel(level, 'minLevel')
+}
+
 const MAX_PENDING_BYTES = 4 * 1024 * 1024
 const MAX_RETRIES = 10
 
@@ -58,6 +80,9 @@ export function createFdWriter(options: FdWriterOptions): LogWriter {
     onError,
   } = options
 
+  validateBuffer(options)
+  if (!Number.isInteger(fd) || fd < 0 || fd > 2_147_483_647)
+    throw new RangeError('fd must be a non-negative 32-bit integer')
   let closed = false
   let failed = false
   let warned = false
@@ -247,7 +272,7 @@ export function createStdoutWriter(options?: StdoutWriterOptions): LogWriter {
   return createFdWriter({
     fd: 1,
     closeOnExit: false,
-    sync: options?.sync ?? true,
+    sync: options?.sync,
     minLength: options?.minLength,
     flushIntervalMs: options?.flushIntervalMs,
     onError: options?.onError,
@@ -273,6 +298,7 @@ export interface FileWriterOptions extends StdoutWriterOptions {
  * @returns A {@link LogWriter} owning the opened file descriptor.
  */
 export function createFileWriter(options: FileWriterOptions): LogWriter {
+  validateBuffer(options)
   if (options.mkdir) {
     mkdirSync(dirname(options.path), { recursive: true })
   }
@@ -296,6 +322,7 @@ export function createFileWriter(options: FileWriterOptions): LogWriter {
 export function createStdoutDestination(
   options?: StdoutWriterOptions & { minLevel?: LogLevelWithSilent },
 ): DestinationConfig {
+  validateThreshold(options?.minLevel)
   return {
     kind: 'json',
     minLevel: options?.minLevel,
@@ -312,6 +339,7 @@ export function createStdoutDestination(
 export function createFileDestination(
   options: FileWriterOptions & { minLevel?: LogLevelWithSilent },
 ): DestinationConfig {
+  validateThreshold(options?.minLevel)
   return {
     kind: 'json',
     minLevel: options.minLevel,
@@ -332,6 +360,7 @@ export function createPrettyDestination(
       writer?: LogWriter
     },
 ): DestinationConfig {
+  validateThreshold(options?.minLevel)
   return {
     kind: 'pretty',
     minLevel: options?.minLevel,
@@ -395,20 +424,16 @@ export function createBatchDestination(
     minLevel,
   } = options
 
+  validateThreshold(minLevel)
+  if (typeof send !== 'function') throw new TypeError('send must be a function')
   for (const [name, limit] of Object.entries({
     maxBatchSize,
     maxQueueSize,
     maxQueueBytes,
     maxConcurrency,
     flushIntervalMs,
-  })) {
-    if (!Number.isSafeInteger(limit) || limit < 1) {
-      throw new RangeError(`${name} must be a positive safe integer`)
-    }
-  }
-  if (flushIntervalMs > 2_147_483_647) {
-    throw new RangeError('flushIntervalMs exceeds the maximum timer delay')
-  }
+  }))
+    validateLimit(name, limit)
 
   const queue: string[] = []
   let queuedBytes = 0

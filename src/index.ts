@@ -1,12 +1,14 @@
 import {
   createStdoutDestination,
   type DestinationConfig,
+  validateBuffer,
 } from './destinations.js'
 import {
   LOG_LEVEL_WEIGHTS,
   LOG_LEVELS,
   type LogLevel,
   type LogLevelWithSilent,
+  validateLevel,
 } from './levels.js'
 import { formatPrettyLine } from './pretty.js'
 import {
@@ -240,6 +242,7 @@ function buildLogger(state: InternalLoggerState): Logger {
       return state.level
     },
     set level(next: LogLevelWithSilent) {
+      validateLevel(next)
       state.level = next
       state.threshold = LOG_LEVEL_WEIGHTS[next]
       bindMethods(logger)
@@ -331,9 +334,12 @@ function buildLogger(state: InternalLoggerState): Logger {
  * @returns A configured {@link Logger} instance.
  */
 export function createLogger(options: LoggerOptions = {}): Logger {
-  const level = options.level ?? 'info'
+  const { level = 'info', timestamp = 'iso' } = options
+  validateLevel(level)
+  validateBuffer(options)
+  if (timestamp !== false && timestamp !== 'iso' && timestamp !== 'epoch')
+    throw new RangeError('timestamp must be iso, epoch or false')
   const threshold = LOG_LEVEL_WEIGHTS[level]
-  const timestamp = options.timestamp ?? 'iso'
   const redactor = compileRedactor(options.redact)
   const serializers = options.serializers
   const destinations =
@@ -346,9 +352,11 @@ export function createLogger(options: LoggerOptions = {}): Logger {
           }),
         ]
 
-  const destWeights = destinations.map((dest) =>
-    dest.minLevel ? LOG_LEVEL_WEIGHTS[dest.minLevel] : 0,
-  )
+  const destWeights = destinations.map((dest) => {
+    if (dest.minLevel === undefined) return 0
+    validateLevel(dest.minLevel, 'minLevel')
+    return LOG_LEVEL_WEIGHTS[dest.minLevel]
+  })
 
   const serializeOpts =
     redactor || serializers ? { redactor, serializers } : undefined
