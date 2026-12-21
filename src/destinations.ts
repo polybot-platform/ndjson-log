@@ -440,8 +440,34 @@ export function createBatchDestination(
   }))
     validateLimit(name, limit)
 
-  const queue: string[] = []
+  // Grow with actual occupancy, even for very large configured limits. Clear
+  // consumed slots immediately so a stalled collector cannot retain old strings.
+  let queue = new Array<string>(Math.min(16, maxQueueSize))
+  let head = 0
+  let size = 0
   let queuedBytes = 0
+
+  const enqueue = (line: string, bytes: number): void => {
+    if (size === queue.length) {
+      const next = new Array<string>(Math.min(size * 2, maxQueueSize))
+      for (let i = 0; i < size; i++) next[i] = queue[(head + i) % size]
+      queue = next
+      head = 0
+    }
+    queue[(head + size) % queue.length] = line
+    size++
+    queuedBytes += bytes
+  }
+
+  const dequeue = (): string => {
+    const line = queue[head]
+    queue[head] = ''
+    head = (head + 1) % queue.length
+    size--
+    queuedBytes -= Buffer.byteLength(line)
+    return line
+  }
+
   let active = 0
   let closed = false
   let pumping = false
@@ -481,12 +507,12 @@ export function createBatchDestination(
     pumping = true
     while (
       active < maxConcurrency &&
-      queue.length > 0 &&
-      (flushRequested || drain || queue.length >= maxBatchSize)
+      size > 0 &&
+      (flushRequested || drain || size >= maxBatchSize)
     ) {
-      const batch = queue.splice(0, maxBatchSize)
-      for (const line of batch) queuedBytes -= Buffer.byteLength(line)
-      if (queue.length === 0) flushRequested = false
+      const batch = new Array<string>(Math.min(size, maxBatchSize))
+      for (let i = 0; i < batch.length; i++) batch[i] = dequeue()
+      if (size === 0) flushRequested = false
       active++
       try {
         const result = send(batch)
@@ -502,7 +528,7 @@ export function createBatchDestination(
       active--
     }
     pumping = false
-    if (queue.length === 0 && active === 0) {
+    if (size === 0 && active === 0) {
       resolveDrain?.()
       resolveDrain = undefined
       drain = undefined
@@ -512,7 +538,7 @@ export function createBatchDestination(
   const flush = (): void => {
     clearTimeout(timer)
     timer = undefined
-    flushRequested = queue.length > 0
+    flushRequested = size > 0
     pump()
   }
 
@@ -536,17 +562,14 @@ export function createBatchDestination(
       return
     }
     let count = 0
-    let droppedBytes = 0
-    while (
-      queue.length - count >= maxQueueSize ||
-      queuedBytes - droppedBytes + bytes > maxQueueBytes
-    ) {
-      droppedBytes += Buffer.byteLength(queue[count++])
+    const before = queuedBytes
+    while (size >= maxQueueSize || queuedBytes + bytes > maxQueueBytes) {
+      dequeue()
+      count++
     }
-    if (count) queue.splice(0, count)
-    queuedBytes += bytes - droppedBytes
-    queue.push(line)
-    if (queue.length >= maxBatchSize || drain) {
+    const droppedBytes = before - queuedBytes
+    enqueue(line, bytes)
+    if (size >= maxBatchSize || drain) {
       flush()
     } else if (!timer && !flushRequested) {
       timer = setTimeout(flush, flushIntervalMs)

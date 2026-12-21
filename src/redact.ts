@@ -52,76 +52,43 @@ export function compileRedactor(
   return { censor, paths }
 }
 
-/**
- * Applies a single pre-compiled segment path to a value, cloning containers
- * lazily only when a match is actually replaced so input objects are never mutated.
- */
+// Only logger-owned snapshots reach this function. Mutating those avoids a
+// second copy of every matching branch and never changes the caller's inputs.
 function applyPath(
   value: unknown,
   segments: readonly string[],
   depth: number,
   censor: string,
-): unknown {
-  if (value === null || typeof value !== 'object') return value
-  const seg = segments[depth]
-  const isLeaf = depth === segments.length - 1
-
-  if (Array.isArray(value)) {
-    if (seg !== '*' && !/^\d+$/.test(seg)) return value
-    let clone: unknown[] | undefined
-    for (let i = 0; i < value.length; i++) {
-      if (seg !== '*' && String(i) !== seg) continue
-      const next = isLeaf
-        ? censor
-        : applyPath(value[i], segments, depth + 1, censor)
-      if (next !== value[i]) {
-        clone ??= value.slice()
-        clone[i] = next
-      }
+): void {
+  if (!value || typeof value !== 'object') return
+  const obj = value as Record<string, unknown>
+  const segment = segments[depth]
+  const leaf = depth === segments.length - 1
+  if (segment === '*') {
+    for (const key of Object.keys(obj)) {
+      if (leaf) obj[key] = censor
+      else applyPath(obj[key], segments, depth + 1, censor)
     }
-    return clone ?? value
+    return
   }
-
-  const record = value as Record<string, unknown>
-  if (seg === '*') {
-    let clone: Record<string, unknown> | undefined
-    for (const key of Object.keys(record)) {
-      const next = isLeaf
-        ? censor
-        : applyPath(record[key], segments, depth + 1, censor)
-      if (next !== record[key]) {
-        clone ??= { ...record }
-        clone[key] = next
-      }
-    }
-    return clone ?? record
+  if (
+    !Object.hasOwn(obj, segment) ||
+    (Array.isArray(value) && segment === 'length')
+  )
+    return
+  if (!leaf) {
+    applyPath(obj[segment], segments, depth + 1, censor)
+    return
   }
-
-  if (!Object.hasOwn(record, seg)) return record
-  const current = record[seg]
-  const next = isLeaf ? censor : applyPath(current, segments, depth + 1, censor)
+  obj[segment] = censor
   // Error stacks commonly repeat the message on their first line.
-  if (isLeaf && seg === 'message' && Object.hasOwn(record, 'stack')) {
-    return { ...record, message: censor, stack: censor }
-  }
-  if (next === current) return record
-  return { ...record, [seg]: next }
+  if (segment === 'message' && Object.hasOwn(obj, 'stack')) obj.stack = censor
 }
 
-/**
- * Redacts all configured paths from a structured fields object without mutating it.
- *
- * @param obj - Input fields record.
- * @param redactor - Pre-compiled redactor.
- * @returns Original object if nothing matched, otherwise a shallow-cloned redacted copy.
- */
 export function redactObject(
-  obj: Record<string, unknown>,
+  snapshot: Record<string, unknown>,
   redactor: CompiledRedactor,
-): Record<string, unknown> {
-  let current: unknown = obj
-  for (let i = 0; i < redactor.paths.length; i++) {
-    current = applyPath(current, redactor.paths[i], 0, redactor.censor)
-  }
-  return current as Record<string, unknown>
+): void {
+  for (const path of redactor.paths)
+    applyPath(snapshot, path, 0, redactor.censor)
 }

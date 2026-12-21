@@ -151,3 +151,42 @@ it('isolates failing drop observers on overflow and oversized records', async ()
   assert.deepEqual(seen, ['overflow', 'oversized'])
   assert.deepEqual(sent, ['b'])
 })
+
+it('preserves FIFO across growth, wraparound, byte evictions and a partial final batch', async () => {
+  const expected = [],
+    sent = [],
+    drops = []
+  let bytes = 0,
+    dropped = 0
+  const { writer } = createBatchDestination({
+    maxBatchSize: 200,
+    maxQueueSize: 97,
+    maxQueueBytes: 400,
+    flushIntervalMs: 60000,
+    send: (lines) => {
+      sent.push(...lines)
+    },
+    onDrop: (event) => drops.push(event),
+  })
+  for (let cycle = 0; cycle < 3; cycle++) {
+    for (let i = 0; i < 1200; i++) {
+      const line = i % 11 === 0 ? `🧪${i}` : String(i)
+      while (expected.length === 97 || bytes + Buffer.byteLength(line) > 400) {
+        const old = expected.shift()
+        bytes -= Buffer.byteLength(old)
+        dropped += Buffer.byteLength(old)
+      }
+      expected.push(line)
+      bytes += Buffer.byteLength(line)
+      writer.write(line)
+    }
+    await writer.flushAsync()
+    assert.deepEqual(sent.splice(0), expected.splice(0))
+    bytes = 0
+  }
+  assert.equal(
+    drops.reduce((n, d) => n + d.bytes, 0),
+    dropped,
+  )
+  writer.close()
+})

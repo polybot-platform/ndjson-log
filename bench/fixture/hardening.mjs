@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict'
+import {
+  createBatchDestination,
+  createLogger,
+  createPrettyDestination,
+} from 'ndjson-log'
+
+const iterations = 50000
+function measure(name, fn) {
+  const samples = []
+  for (let round = 0; round < 7; round++) {
+    const start = performance.now()
+    for (let i = 0; i < iterations; i++) fn()
+    if (round >= 2) samples.push(performance.now() - start)
+  }
+  const medianMs = samples.toSorted((a, b) => a - b)[2]
+  console.log(JSON.stringify({ name, iterations, medianMs, samples }))
+}
+
+const flat = {
+  method: 'POST',
+  pathname: '/api/chat',
+  status: 200,
+  durationMs: 42,
+  tenantId: 'demo',
+}
+const nested = {
+  req: { headers: { authorization: 'example' }, method: 'POST' },
+  tenantId: 'test',
+}
+const failure = { reason: new Error('synthetic') }
+for (const [name, fields, options] of [
+  ['flat', flat, {}],
+  ['mixin', flat, { mixin: () => ({ id: 1 }) }],
+  ['nested', nested, {}],
+  ['redaction', nested, { redact: ['req.headers.authorization'] }],
+  ['serializer', flat, { serializers: { method: String } }],
+  ['pretty', flat, {}],
+  ['errors', failure, {}],
+]) {
+  let last,
+    received = 0
+  const writer = {
+    write(chunk) {
+      last = chunk
+      received++
+    },
+    flush() {},
+    close() {},
+  }
+  const dest =
+    name === 'pretty'
+      ? createPrettyDestination({ writer, colorize: false })
+      : { kind: 'json', writer }
+  const log = createLogger({ ...options, destinations: [dest] })
+  measure(name, () => log.info(fields, 'request'))
+  log.close()
+  assert.equal(received, iterations * 7)
+  if (name === 'redaction') assert.doesNotMatch(last, /example/)
+  if (name === 'errors' && !process.argv.includes('--legacy'))
+    assert.equal(JSON.parse(last).reason.message, 'synthetic')
+}
+if (!process.argv.includes('--serialization-only')) {
+  for (const maxQueueSize of [512, 10000]) {
+    let release
+    const blocked = new Promise((resolve) => {
+      release = resolve
+    })
+    let dropped = 0,
+      received = 0
+    const { writer } = createBatchDestination({
+      maxQueueSize,
+      maxBatchSize: 64,
+      send: (lines) => {
+        received += lines.length
+        return blocked
+      },
+      onDrop: ({ count }) => {
+        dropped += count
+      },
+    })
+    const line = `${'x'.repeat(128)}\n`
+    const write = () => writer.write(line)
+    for (let i = 0; i < maxQueueSize + 64; i++) write()
+    measure(`queue-${maxQueueSize}`, write)
+    release()
+    await writer.flushAsync()
+    assert.equal(dropped, iterations * 7)
+    assert.equal(received, maxQueueSize + 64)
+    writer.close()
+  }
+}

@@ -123,3 +123,81 @@ it('ignores broken context without losing explicit fields or creating duplicate 
     }
   }
 })
+
+it('projects before redaction exactly once and never mutates returned objects', () => {
+  for (const multi of [false, true]) {
+    const calls = []
+    const result = Object.freeze({
+      token: 'secret',
+      nested: [new Error('inner')],
+      toJSON() {
+        throw Error('second projection')
+      },
+    })
+    const source = {
+      toJSON(key) {
+        calls.push(key)
+        return result
+      },
+    }
+    const { log, json, pretty } = capture(
+      { redact: ['user.token', 'items.*.token'] },
+      multi,
+    )
+    log.info({ user: source, items: [source] })
+    assert.deepEqual(calls, ['user', '0'])
+    assert.equal(result.token, 'secret')
+    const record = JSON.parse(json[0])
+    assert.equal(record.user.token, '[REDACTED]')
+    assert.equal(record.items[0].nested[0].message, 'inner')
+    assert.doesNotMatch([...json, ...pretty].join(''), /secret/)
+  }
+})
+
+it('protects redacted snapshots from boxed value overrides and throwing projections', () => {
+  const { log, json, pretty } = capture({ redact: ['boxed.token'] }, true)
+  const boxed = Object.assign(Object('public'), {
+    valueOf: () => ({ toJSON: () => ({ token: 'secret' }) }),
+  })
+  log.info({
+    boxed,
+    bad: {
+      token: 'secret',
+      toJSON() {
+        throw Error('secret')
+      },
+    },
+  })
+  assert.doesNotMatch([...json, ...pretty].join(''), /secret/)
+  assert.equal(JSON.parse(json[0]).boxed, 'public')
+  assert.equal(JSON.parse(json[0]).bad, '[Unserializable]')
+})
+
+it('reads a getter once per record and does not rerun serializers on collisions', () => {
+  let reads = 0,
+    serializations = 0
+  const input = {
+    get field() {
+      reads++
+      return { reason: new Error('boom') }
+    },
+  }
+  for (const multi of [false, true]) {
+    const { log, json } = capture(
+      {
+        base: { field: 1 },
+        serializers: {
+          field: (obj) => {
+            serializations++
+            return obj
+          },
+        },
+      },
+      multi,
+    )
+    log.info(input)
+    assert.equal(JSON.parse(json[0]).field.reason.message, 'boom')
+  }
+  assert.equal(reads, 2)
+  assert.equal(serializations, 4)
+})

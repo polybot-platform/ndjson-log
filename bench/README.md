@@ -47,3 +47,15 @@ Medians across three trials per row on the same Linux host as the throughput run
 | Node | disabled | 1.01 / 2.32 | 0.38 / 3.06 | 0 | 0 | 0.2 | 247.8 |
 | Node | stdout | 1.18 / 2.87 | 0.39 / 4.01 | 14,251 | 17,749 | 510.9 | 263.0 |
 | Node | batch | 1.18 / 2.49 | 0.33 / 3.10 | 9,216 | 22,784 | 89.0 | 249.2 |
+
+## Serialization and queue microbenchmarks
+
+Run `npm run bench:prepare` from the repository root after changing source, then run
+`node bench/fixture/hardening.mjs` and `bun bench/fixture/hardening.mjs`.
+Each JSON line reports five elapsed times and their median in milliseconds for
+50,000 operations after two warmups. Lower times are faster. Serialization uses
+an in-memory sink. Queue tests block one sender, fill the queue, then measure
+writes that evict the oldest waiting line. These timings exclude I/O and drain.
+Use `--serialization-only` to skip the queues. For historical packages that
+omit nested errors, `--legacy` skips the nested error assertion, so their error
+timings compare different output.

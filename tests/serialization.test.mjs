@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { it } from 'node:test'
 import { createLogger, createPrettyDestination } from '../dist/index.js'
-import { serializeValueSafe } from '../dist/serialize.js'
 
 function capture(options = {}, multi = true) {
   const json = [],
@@ -18,7 +17,11 @@ function capture(options = {}, multi = true) {
     destinations.push(
       createPrettyDestination({ writer: writer(pretty), colorize: false }),
     )
-  return { log: createLogger({ ...options, destinations }), json, pretty }
+  return {
+    log: createLogger({ timestamp: false, ...options, destinations }),
+    json,
+    pretty,
+  }
 }
 const fail = () => {
   throw new Error('secret-exception')
@@ -92,9 +95,8 @@ it('tracks ancestors only across objects, arrays and Error causes', () => {
   assert.equal(record.err.cause.message, '[Circular]')
   assert.equal(record.invalid, null)
   assert.equal(record.self, '[Circular]')
-  const seen = new WeakSet()
-  serializeValueSafe(obj, seen)
-  assert.equal(seen.has(obj), false)
+  log.info(obj)
+  assert.deepEqual(JSON.parse(json[1]), record)
 })
 
 it('limits fallback traversal for excessively deep input on both sinks', () => {
