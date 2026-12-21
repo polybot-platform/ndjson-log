@@ -102,6 +102,13 @@ function normalize(value: unknown, key: string, walk: Traversal): unknown {
     if (ancestors.length >= MAX_DEPTH) return '[MaxDepth]'
     ancestors.push(value)
     try {
+      if (
+        plain &&
+        !walk.fallback &&
+        !('toJSON' in value) &&
+        !Array.isArray(value)
+      )
+        return copyRecord(value as Fields, walk)
       if (Array.isArray(value)) {
         const result: unknown[] = []
         const length = value.length
@@ -129,6 +136,10 @@ function normalize(value: unknown, key: string, walk: Traversal): unknown {
         // AggregateError keeps its inner errors in a non-enumerable property.
         for (const prop of ['message', 'stack', 'cause', 'errors']) {
           if (prop === 'errors' && !Object.hasOwn(value, prop)) continue
+          if (--walk.remaining < 0) {
+            out[prop] = '[Truncated]'
+            return out
+          }
           const item = normalize(read(value, prop), prop, walk)
           if (item !== undefined) out[prop] = item
         }
@@ -147,7 +158,13 @@ function normalize(value: unknown, key: string, walk: Traversal): unknown {
         const limit = --walk.remaining < 0 && walk.fallback
         const item = limit
           ? '[Truncated]'
-          : normalize(read(value, prop), prop, walk)
+          : normalize(
+              prop === 'toJSON' && typeof project !== 'function'
+                ? project
+                : read(value, prop),
+              prop,
+              walk,
+            )
         if (item !== undefined) setField(out, prop, item)
         if (limit) break
       }
@@ -198,101 +215,44 @@ function encodeString(value: string): string {
   return `"${value}"`
 }
 
-// Rebuild without omitted fields. Deleting them would move the copy to slow
-// dictionary properties. An optional last key marks where traversal stopped.
-function compact(copy: Fields, last?: string): Fields {
-  const out: Fields = {}
-  for (const key in copy) {
-    if (key === last) {
-      setField(out, key, '[Truncated]')
+// Read each own field in isolation. A spread followed by a retry would
+// repeat any getters that ran before a throwing one.
+function copyRecord(fields: Fields, parent?: Traversal): Fields {
+  const copy: Fields = {}
+  let walk = parent
+  const keys = Object.keys(fields)
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i]
+    if (parent && --parent.remaining < 0 && parent.fallback) {
+      setField(copy, key, '[Truncated]')
       break
     }
-    const value = copy[key]
-    if (value !== undefined) setField(out, key, value)
-  }
-  return out
-}
-
-// A single shallow copy captures getters and keeps primitive-only and nested
-// plain-object records off the recursive normalize() path. Every level shares
-// one traversal so ancestors and the entry limit cover the whole record.
-function copyRecord(fields: Fields, parent?: Traversal): Fields {
-  const copy = { ...fields }
-  let walk = parent
-  let omitted = false
-  for (const key in copy) {
-    if (parent && --parent.remaining < 0 && parent.fallback)
-      return compact(copy, key)
-    const value = copy[key]
+    const value = read(fields, key)
     if (
-      value === null ||
       typeof value === 'string' ||
       typeof value === 'boolean' ||
+      value === null ||
       (typeof value === 'number' && Number.isFinite(value))
     ) {
+      setField(copy, key, value)
       continue
     }
-    if (
-      value === undefined ||
-      typeof value === 'function' ||
-      typeof value === 'symbol'
-    ) {
-      copy[key] = undefined
-      omitted = true
-      continue
-    }
-    if (typeof value === 'number') {
-      copy[key] = null
-      continue
-    }
+    if (typeof value === 'function') continue
     walk ??= { ancestors: [fields], remaining: MAX_ENTRIES, fallback: false }
-    const { ancestors } = walk
-    if (
-      typeof value === 'object' &&
-      !walk.fallback &&
-      Object.getPrototypeOf(value) === Object.prototype &&
-      !('toJSON' in value)
-    ) {
-      if (ancestors.includes(value)) {
-        walk.fallback = true
-        copy[key] = '[Circular]'
-        continue
-      }
-      if (ancestors.length >= MAX_DEPTH) {
-        copy[key] = '[MaxDepth]'
-        continue
-      }
-      ancestors.push(value)
-      try {
-        copy[key] = copyRecord(value as Fields, walk)
-        continue
-      } catch {
-        // Throwing getter inside nested plain object: fall through to normalize().
-      } finally {
-        ancestors.pop()
-      }
-    }
     const item = normalize(value, key, walk)
-    copy[key] = item
-    if (item === undefined) omitted = true
+    if (item !== undefined) setField(copy, key, item)
   }
-  return omitted ? compact(copy) : copy
+  return copy
 }
 
 export function snapshot(
-  obj: Fields | Error,
+  obj: Fields,
   options?: SerializeFieldsOptions,
 ): Fields {
-  let fields = obj instanceof Error ? { err: obj } : obj
-  if (options?.serializers) {
-    try {
-      fields = applySerializers(fields, options.serializers)
-    } catch {
-      // A hostile Proxy blocked inspection. Its raw fields must not be logged.
-      return { value: UNREADABLE }
-    }
-  }
+  let fields = obj
   try {
+    if (options?.serializers)
+      fields = applySerializers(fields, options.serializers)
     if (
       Object.getPrototypeOf(fields) === Object.prototype &&
       !('toJSON' in fields)
@@ -302,7 +262,8 @@ export function snapshot(
       return copy
     }
   } catch {
-    // A throwing accessor needs field-by-field isolation.
+    // Enumeration can fail on proxies. Never retry getters or expose raw fields.
+    return { value: UNREADABLE }
   }
   const data = normalize(fields, '', {
     ancestors: [],
@@ -316,6 +277,20 @@ export function snapshot(
       : { value: data }
   if (options?.redactor) redactObject(output, options.redactor)
   return output
+}
+
+// Inspect the original input only before reading fields. A getter may
+// revoke a proxy, making even instanceof throw after serialization.
+function prepareInput(fields: Fields | Error, options: SerializeFieldsOptions) {
+  try {
+    if (fields instanceof Error) {
+      const input = snapshot({ err: fields }, options)
+      return { input, msg: errorMessage(input) }
+    }
+    return { input: snapshot(fields, options) }
+  } catch {
+    return { input: { value: UNREADABLE } }
+  }
 }
 
 /** Only derive a message from the final, possibly censored error. */
@@ -403,10 +378,9 @@ export function formatBoundJson(
     return renderJson(level, state.timestamp, state.baseFragment, explicitMsg)
   }
   const context = mixinFields && snapshot(mixinFields, state)
-  const input = fields && snapshot(fields, state)
-  const msg =
-    explicitMsg ??
-    (fields instanceof Error && input ? errorMessage(input) : undefined)
+  const prepared = fields && prepareInput(fields, state)
+  const input = prepared?.input
+  const msg = explicitMsg ?? prepared?.msg
   if (
     !state.hasBaseMsg &&
     disjoint(context, state.keys) &&
@@ -447,15 +421,12 @@ export function prepareRecord(
   },
 ) {
   const context = params.mixinFields && snapshot(params.mixinFields, params)
-  const input = params.fields && snapshot(params.fields, params)
+  const prepared = params.fields && prepareInput(params.fields, params)
   return mergeFields(
     base,
     context,
-    input,
-    params.msg ??
-      (params.fields instanceof Error && input
-        ? errorMessage(input)
-        : undefined),
+    prepared?.input,
+    params.msg ?? prepared?.msg,
   )
 }
 

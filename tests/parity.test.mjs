@@ -361,3 +361,123 @@ it('omits undefined values without dropping or overriding other fields', () => {
   log.info({ gone: undefined })
   assert.equal(json[1], '{"level":"info","user":"base"}\n')
 })
+
+it('charges error causes and custom errors against the traversal budget', () => {
+  let error = new Error('leaf')
+  error.stack = ''
+  for (let i = 0; i < 14; i++) {
+    const parent = new Error('parent', { cause: error })
+    parent.stack = ''
+    parent.errors = error
+    error = parent
+  }
+  const { log, json } = capture()
+  log.error(error)
+  assert.ok(json[0].includes('[Truncated]'))
+  assert.ok(json[0].split('"type":"Error"').length < 10001)
+})
+
+it('contains proxies that start throwing during a call', () => {
+  for (const multi of [false, true]) {
+    const { log, json } = capture({}, multi)
+    let checks = 0
+    log.info(
+      new Proxy(
+        { id: 1 },
+        {
+          getPrototypeOf() {
+            if (++checks > 1) throw Error('secret')
+            return Object.prototype
+          },
+        },
+      ),
+    )
+    const { proxy, revoke } = Proxy.revocable(
+      {
+        get first() {
+          revoke()
+          return 1
+        },
+      },
+      {},
+    )
+    log.info(proxy)
+    assert.equal(json.length, 2)
+    for (const line of json) {
+      assert.equal(JSON.parse(line).level, 'info')
+      assert.doesNotMatch(line, /secret/)
+    }
+  }
+})
+
+it('reads successful and throwing getters once at every level', () => {
+  for (const multi of [false, true]) {
+    const { log, json } = capture({}, multi)
+    let reads = 0,
+      failures = 0
+    const makeFields = () => ({
+      get ok() {
+        return ++reads
+      },
+      get bad() {
+        failures++
+        throw Error('secret')
+      },
+    })
+    const input = makeFields()
+    input.nested = makeFields()
+    log.info(input)
+    assert.equal(reads, 2)
+    assert.equal(failures, 2)
+    assert.deepEqual(JSON.parse(json[0]), {
+      level: 'info',
+      ok: 1,
+      bad: '[Unserializable]',
+      nested: { ok: 2, bad: '[Unserializable]' },
+    })
+  }
+})
+
+it('excludes inherited fields even when rebuilding records with omissions', () => {
+  const { log, json } = capture()
+  Object.defineProperty(Object.prototype, 'ndjsonInherited', {
+    value: 'external',
+    configurable: true,
+    enumerable: true,
+    writable: true,
+  })
+  try {
+    log.info({ gone: undefined, nested: { gone: undefined, ok: 1 } })
+  } finally {
+    delete Object.prototype.ndjsonInherited
+  }
+  assert.deepEqual(JSON.parse(json[0]), { level: 'info', nested: { ok: 1 } })
+})
+
+it('does not coerce ignored positional arguments', () => {
+  for (const multi of [false, true]) {
+    const { log, json } = capture({}, multi)
+    let calls = 0
+    log.info('first', {
+      toString() {
+        calls++
+        return 'ignored'
+      },
+    })
+    assert.equal(calls, 0)
+    assert.equal(JSON.parse(json[0]).msg, 'first')
+  }
+})
+
+it('reuses the value of a non-callable toJSON getter', () => {
+  const { log, json } = capture()
+  let reads = 0
+  const fields = {
+    get toJSON() {
+      return ++reads
+    },
+  }
+  log.info({ fields })
+  assert.equal(reads, 1)
+  assert.equal(JSON.parse(json[0]).fields.toJSON, 1)
+})

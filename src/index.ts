@@ -249,7 +249,9 @@ function buildLevelMethod(state: InternalLoggerState, level: LogLevel): LogFn {
         targets,
         level,
         first,
-        second == null || typeof second === 'string'
+        typeof first === 'string' ||
+          second == null ||
+          typeof second === 'string'
           ? second
           : messageText(second),
       )
