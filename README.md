@@ -39,23 +39,21 @@ Strings are messages. Pass a record to add top-level fields, or an `Error` to po
 
 ## Benchmarks
 
-These historical measurements predate the serialization and queue changes. See the [current benchmark harness](https://github.com/polybot-platform/ndjson-log/tree/main/bench) to measure the latest code.
-
-The table shows **records per second** for the packed `ndjson-log` 0.1.0 and Pino 10.4.0 on Linux x64 (Intel Core Ultra 5 125H). Each round writes 10,000 records to a fresh temporary file. Rates use the median elapsed time of five rounds after two warmups, including drain, file sync and close. The ndjson-log benchmark explicitly calls `fsync`. The logger itself does not.
+The table shows **records per second** for the packed `ndjson-log` 0.1.0 and Pino 10.4.0 on Linux x64 (Intel Core Ultra 5 125H). Each round writes 10,000 records to a fresh temporary file. Rates use the median elapsed time of 25 rounds, five in each of five processes after two warmups, including drain, file sync and close. The ndjson-log benchmark explicitly calls `fsync`. The logger itself does not.
 
 | Workload | Bun 1.5.0 ndjson-log | Bun Pino | Node 24.12.0 ndjson-log | Node Pino |
 |---|---:|---:|---:|---:|
-| Structured request, sync | 641,112 | 330,153 | 463,774 | 282,630 |
-| Structured request, buffered | 847,063 | 296,746 | 635,975 | 201,830 |
-| Request with mixin, sync | 537,707 | 289,069 | 374,132 | 251,486 |
-| Error, sync | 305,171 | 240,900 | 189,990 | 165,003 |
-| Pretty, sync | 340,866 | 133,844 | 225,018 | 78,164 |
+| Structured request, sync | 585,319 | 347,223 | 441,097 | 270,893 |
+| Structured request, buffered | 816,130 | 316,057 | 594,507 | 211,045 |
+| Request with mixin, sync | 527,464 | 288,948 | 383,072 | 246,075 |
+| Error, sync | 418,340 | 249,388 | 280,915 | 166,798 |
+| Pretty, sync | 485,685 | 133,936 | 300,941 | 75,682 |
 
 The JSON cases use ISO timestamps, string levels, environment and PID. The request includes five HTTP and tenant fields. The mixin adds a request ID from `AsyncLocalStorage`. The error case reuses one error per process. Pretty printing runs in-process with colors disabled and uses pino-pretty 13.2.0 for Pino.
 
-Both buffered writers use a 4,096 threshold on ASCII inputs. ndjson-log groups synchronous writes. Pino schedules asynchronous writes. File throughput depends on storage and workload. For request latency, memory snapshots and dropped records under load, see the [overload measurements](https://github.com/polybot-platform/ndjson-log/blob/f009c1ba240cde13afd37f23c56821da3e3cfcdb/bench/README.md#recorded-overload-results).
+Both buffered writers use a 4,096 threshold on ASCII inputs. ndjson-log groups synchronous writes. Pino schedules asynchronous writes. File throughput depends on storage and workload. For request latency, memory snapshots and dropped records under load, see the [overload measurements](https://github.com/polybot-platform/ndjson-log/blob/22dc285ad41d2eb8ef4c43880e75b5e4b6f8922a/bench/README.md#recorded-overload-results).
 
-[Reproduction commands and methodology](https://github.com/polybot-platform/ndjson-log/blob/f009c1ba240cde13afd37f23c56821da3e3cfcdb/bench/README.md) · [Bun samples](https://github.com/polybot-platform/ndjson-log/blob/f009c1ba240cde13afd37f23c56821da3e3cfcdb/bench/results/bun.json) · [Node samples](https://github.com/polybot-platform/ndjson-log/blob/f009c1ba240cde13afd37f23c56821da3e3cfcdb/bench/results/node.json) · [Latency samples](https://github.com/polybot-platform/ndjson-log/blob/f009c1ba240cde13afd37f23c56821da3e3cfcdb/bench/results/latency.json)
+[Reproduction commands and methodology](https://github.com/polybot-platform/ndjson-log/blob/22dc285ad41d2eb8ef4c43880e75b5e4b6f8922a/bench/README.md) · [Bun samples](https://github.com/polybot-platform/ndjson-log/blob/22dc285ad41d2eb8ef4c43880e75b5e4b6f8922a/bench/results/bun.json) · [Node samples](https://github.com/polybot-platform/ndjson-log/blob/22dc285ad41d2eb8ef4c43880e75b5e4b6f8922a/bench/results/node.json) · [Latency samples](https://github.com/polybot-platform/ndjson-log/blob/22dc285ad41d2eb8ef4c43880e75b5e4b6f8922a/bench/results/latency.json)
 
 ## Public API
 
