@@ -201,3 +201,40 @@ it('reads a getter once per record and does not rerun serializers on collisions'
   assert.equal(reads, 2)
   assert.equal(serializations, 4)
 })
+
+it('single-pass direct path reads getters once and matches snapshot parity', () => {
+  let reads = 0
+  const shared = { ok: true, count: 3 }
+  const input = {
+    get dynamic() {
+      reads++
+      return 'value'
+    },
+    'quote"key\\line\n': 'a"b\\c\n\t\x00😀',
+    inf: Number.POSITIVE_INFINITY,
+    nan: Number.NaN,
+    skipUndef: undefined,
+    skipFn: () => 1,
+    skipSym: Symbol('s'),
+    first: shared,
+    second: shared,
+    nested: { err: Object.assign(new Error('inner'), { code: 'E_INNER' }) },
+  }
+  const direct = capture({}, false)
+  const multi = capture({}, true)
+  direct.log.info(input, 'msg\n"ok"')
+  multi.log.info(input, 'msg\n"ok"')
+  assert.equal(reads, 2)
+  assert.deepEqual(JSON.parse(direct.json[0]), JSON.parse(multi.json[0]))
+  assert.equal(JSON.parse(direct.json[0]).nested.err.code, 'E_INNER')
+
+  // Ancestor cycle and 64-level depth limit on the direct path
+  const cyclic = { id: 1 }
+  cyclic.self = cyclic
+  let deep = { leaf: true }
+  for (let i = 0; i < 70; i++) deep = { next: deep }
+  direct.log.info({ cyclic, deep }, 'graph')
+  const graph = JSON.parse(direct.json[1])
+  assert.equal(graph.cyclic.self, '[Circular]')
+  assert.match(direct.json[1], /\[MaxDepth\]/)
+})

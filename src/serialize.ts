@@ -166,23 +166,95 @@ function applySerializers(obj: Fields, serializers: Serializers): Fields {
   return clone ?? obj
 }
 
-// A single shallow copy captures getters and keeps primitive-only records
-// off the recursive path. Allocate traversal state only for complex values.
-function copyRecord(fields: Fields): Fields {
+function encodeString(value: string): string {
+  const len = value.length
+  for (let i = 0; i < len; i++) {
+    const code = value.charCodeAt(i)
+    if (
+      code < 32 ||
+      code === 34 ||
+      code === 92 ||
+      (code >= 0xd800 && code <= 0xdfff)
+    ) {
+      return JSON.stringify(value)
+    }
+  }
+  return `"${value}"`
+}
+
+interface WalkBox {
+  walk?: Traversal
+}
+
+// A single shallow copy captures getters and keeps primitive-only and nested
+// plain-object records off the recursive normalize() path.
+function copyRecord(
+  fields: Fields,
+  ancestors?: object[],
+  walkBox?: WalkBox,
+): Fields {
   const copy = { ...fields }
-  let walk: Traversal | undefined
   for (const key in copy) {
-    if (!Object.hasOwn(copy, key)) continue
     const value = copy[key]
     if (
       value === null ||
       typeof value === 'string' ||
       typeof value === 'boolean' ||
       (typeof value === 'number' && Number.isFinite(value))
-    )
+    ) {
       continue
-    walk ??= { ancestors: [fields], remaining: MAX_ENTRIES, fallback: false }
-    const item = normalize(value, key, walk)
+    }
+    if (
+      value === undefined ||
+      typeof value === 'function' ||
+      typeof value === 'symbol'
+    ) {
+      delete copy[key]
+      continue
+    }
+    if (typeof value === 'number') {
+      copy[key] = null
+      continue
+    }
+    if (
+      typeof value === 'object' &&
+      !walkBox?.walk?.fallback &&
+      Object.getPrototypeOf(value) === Object.prototype &&
+      !('toJSON' in value)
+    ) {
+      const stack = ancestors ?? [fields]
+      if (stack.includes(value)) {
+        walkBox ??= {}
+        walkBox.walk ??= {
+          ancestors: [...stack],
+          remaining: MAX_ENTRIES,
+          fallback: true,
+        }
+        walkBox.walk.fallback = true
+        copy[key] = '[Circular]'
+        continue
+      }
+      if (stack.length >= MAX_DEPTH) {
+        copy[key] = '[MaxDepth]'
+        continue
+      }
+      stack.push(value)
+      try {
+        copy[key] = copyRecord(value as Fields, stack, walkBox)
+        continue
+      } catch {
+        // Throwing getter inside nested plain object: fall through to normalize().
+      } finally {
+        stack.pop()
+      }
+    }
+    walkBox ??= {}
+    walkBox.walk ??= {
+      ancestors: ancestors ? [...ancestors] : [fields],
+      remaining: MAX_ENTRIES,
+      fallback: false,
+    }
+    const item = normalize(value, key, walkBox.walk)
     if (item === undefined) delete copy[key]
     else copy[key] = item
   }
@@ -249,17 +321,85 @@ interface SerializeFieldsOptions {
 }
 
 /**
- * Parameters for formatting a single NDJSON log line.
+ * Shared state passed into {@link formatBoundJson} to avoid per-call parameter objects.
  */
-interface FormatJsonLineParams {
-  level: LogLevel
+export interface BoundJsonState extends SerializeFieldsOptions {
+  timestamp: TimestampOption
+  base: Fields
+  keys: string[]
   baseFragment: string
-  timestamp?: TimestampOption
-  mixinFields?: Record<string, unknown>
-  fields?: Record<string, unknown> | Error
-  msg?: string
-  redactor?: CompiledRedactor
-  serializers?: Serializers
+  hasBaseMsg: boolean
+}
+
+export function renderJson(
+  level: LogLevel,
+  timestamp: TimestampOption,
+  fragment: string,
+  msg?: string,
+): string {
+  const line = buildLinePrefix(level, timestamp) + fragment
+  return msg === undefined
+    ? `${line.slice(0, -1)}}\n`
+    : `${line}"msg":${encodeString(msg)}}\n`
+}
+
+// Only concatenate normalized fragments with disjoint keys. No getters,
+// projections or callbacks run while inspecting these private snapshots.
+function disjoint(
+  input: Fields | undefined,
+  keys: string[],
+  context?: Fields,
+): boolean {
+  if (!input) return true
+  if (
+    Object.hasOwn(input, 'level') ||
+    Object.hasOwn(input, 'time') ||
+    Object.hasOwn(input, 'msg')
+  )
+    return false
+  for (let i = 0; i < keys.length; i++) {
+    if (Object.hasOwn(input, keys[i])) return false
+  }
+  if (context) {
+    for (const key in context) {
+      if (Object.hasOwn(context, key) && Object.hasOwn(input, key)) return false
+    }
+  }
+  return true
+}
+
+export function formatBoundJson(
+  state: BoundJsonState,
+  level: LogLevel,
+  mixinFields: Fields | undefined,
+  fields: Fields | Error | undefined,
+  explicitMsg: string | undefined,
+): string {
+  if (fields === undefined && mixinFields === undefined && !state.hasBaseMsg) {
+    return renderJson(level, state.timestamp, state.baseFragment, explicitMsg)
+  }
+  const context = mixinFields && snapshot(mixinFields, state)
+  const input = fields && snapshot(fields, state)
+  const msg =
+    explicitMsg ??
+    (fields instanceof Error && input ? errorMessage(input) : undefined)
+  if (
+    !state.hasBaseMsg &&
+    disjoint(context, state.keys) &&
+    disjoint(input, state.keys, context)
+  ) {
+    let fragment = state.baseFragment
+    if (context) fragment += fieldsFragment(context)
+    if (input) fragment += fieldsFragment(input)
+    return renderJson(level, state.timestamp, fragment, msg)
+  }
+  const record = mergeFields(state.base, context, input, msg)
+  return renderJson(
+    level,
+    state.timestamp,
+    fieldsFragment(record.fields),
+    record.msg,
+  )
 }
 
 function buildLinePrefix(level: LogLevel, timestamp: TimestampOption): string {
@@ -308,63 +448,4 @@ function mergeFields(
   delete fields.time
   delete fields.msg
   return { fields, msg }
-}
-
-export function renderJson(
-  level: LogLevel,
-  timestamp: TimestampOption,
-  fragment: string,
-  msg?: string,
-): string {
-  const line = buildLinePrefix(level, timestamp) + fragment
-  return msg === undefined
-    ? `${line.slice(0, -1)}}\n`
-    : `${line}"msg":${JSON.stringify(msg)}}\n`
-}
-
-// Only concatenate normalized fragments with disjoint keys. No getters,
-// projections or callbacks run while inspecting these private snapshots.
-function disjoint(
-  input: Fields | undefined,
-  keys: string[],
-  context?: Fields,
-): boolean {
-  if (!input) return true
-  if (
-    Object.hasOwn(input, 'level') ||
-    Object.hasOwn(input, 'time') ||
-    Object.hasOwn(input, 'msg')
-  )
-    return false
-  for (const key of keys) if (Object.hasOwn(input, key)) return false
-  if (context) {
-    for (const key in context)
-      if (Object.hasOwn(context, key) && Object.hasOwn(input, key)) return false
-  }
-  return true
-}
-
-export function formatBoundJson(
-  params: FormatJsonLineParams,
-  base: Fields,
-  keys: string[],
-): string {
-  const { fields, level, timestamp = 'iso', mixinFields } = params
-  const context = mixinFields && snapshot(mixinFields, params)
-  const input = fields && snapshot(fields, params)
-  const msg =
-    params.msg ??
-    (fields instanceof Error && input ? errorMessage(input) : undefined)
-  if (
-    !Object.hasOwn(base, 'msg') &&
-    disjoint(context, keys) &&
-    disjoint(input, keys, context)
-  ) {
-    let fragment = params.baseFragment
-    if (context) fragment += fieldsFragment(context)
-    if (input) fragment += fieldsFragment(input)
-    return renderJson(level, timestamp, fragment, msg)
-  }
-  const record = mergeFields(base, context, input, msg)
-  return renderJson(level, timestamp, fieldsFragment(record.fields), record.msg)
 }

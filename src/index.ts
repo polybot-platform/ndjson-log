@@ -93,6 +93,7 @@ interface InternalLoggerState {
   base: Record<string, unknown>
   keys: string[]
   baseFragment: string
+  hasBaseMsg: boolean
   mixin?: () => Record<string, unknown> | undefined
   redactor?: CompiledRedactor
   serializers?: Serializers
@@ -174,23 +175,33 @@ function emitSingleJson(
   first: unknown,
   second?: string,
 ): void {
-  const { fields, msg } = parseLogArgs(first, second)
+  if (typeof first === 'string') {
+    if (!state.mixin && !state.hasBaseMsg) {
+      writeLine(
+        state.destinations[0],
+        renderJson(level, state.timestamp, state.baseFragment, first),
+      )
+      return
+    }
+    const mixinFields = state.mixin ? readMixin(state.mixin) : undefined
+    writeLine(
+      state.destinations[0],
+      formatBoundJson(state, level, mixinFields, undefined, first),
+    )
+    return
+  }
   const mixinFields = state.mixin ? readMixin(state.mixin) : undefined
-  const line = formatBoundJson(
-    {
-      level,
-      baseFragment: state.baseFragment,
-      timestamp: state.timestamp,
-      mixinFields,
-      fields,
-      msg,
-      redactor: state.redactor,
-      serializers: state.serializers,
-    },
-    state.base,
-    state.keys,
+  const fields =
+    first !== null &&
+    typeof first === 'object' &&
+    !Array.isArray(first) &&
+    !(first instanceof Date)
+      ? (first as Record<string, unknown> | Error)
+      : { value: first }
+  writeLine(
+    state.destinations[0],
+    formatBoundJson(state, level, mixinFields, fields, second),
   )
-  writeLine(state.destinations[0], line)
 }
 
 function emitMulti(
@@ -290,6 +301,7 @@ function buildLogger(state: InternalLoggerState): Logger {
         base: mergedBase,
         keys: Object.keys(mergedBase),
         baseFragment: fieldsFragment(mergedBase),
+        hasBaseMsg: Object.hasOwn(mergedBase, 'msg'),
         mixin: state.mixin,
         redactor: state.redactor,
         serializers: state.serializers,
@@ -438,6 +450,7 @@ export function createLogger(options: LoggerOptions = {}): Logger {
     base,
     keys: Object.keys(base),
     baseFragment: fieldsFragment(base),
+    hasBaseMsg: Object.hasOwn(base, 'msg'),
     mixin: options.mixin,
     redactor,
     serializers,
