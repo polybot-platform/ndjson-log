@@ -75,3 +75,14 @@ Alternate between the two versions and repeat each one several times, since a si
 - Explain why the change is needed, not only what it does.
 
 Contributions are released under the [MIT License](LICENSE).
+
+## Testing the release workflow
+
+Run **Release** manually from GitHub Actions on a branch to test the package
+transfer. The build job uses the frozen Bun lockfile and saves the archive
+checked by the isolated consumers. A separate job verifies its SHA-256 digest
+and runs `npm publish --dry-run` without publishing credentials. Only a push
+of a matching version tag can enter the protected `release` environment.
+
+To keep the tested archive locally, run `npm run test:package -- --save-tarball`.
+The command writes `ndjson-log.tgz` after all consumer checks pass.

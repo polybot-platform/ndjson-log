@@ -166,6 +166,9 @@ try {
   run('bun', ['build', '--compile', 'consumer.mjs', '--outfile', binary])
   rmSync(project, { recursive: true, force: true })
   check(run(binary, [], isolated))
+  // Save the exact archive that passed the isolated consumer checks.
+  if (process.argv.includes('--save-tarball'))
+    copyFileSync(join(root, pack.filename), 'ndjson-log.tgz')
   console.log(
     `Verified ${pack.filename} on Node, Bun, TypeScript and standalone Bun`,
   )
