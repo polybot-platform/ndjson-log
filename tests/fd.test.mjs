@@ -239,3 +239,55 @@ it('does not consume backoff retries when flush is called repeatedly after a sho
     },
   )
 })
+
+it('counts pending UTF-8 bytes and allows disabling or limiting retries', async () => {
+  for (const maxRetries of [0, 2]) {
+    const drops = []
+    let calls = 0
+    await simulate(
+      () => {
+        calls++
+        return 0
+      },
+      async () => {
+        const writer = createFdWriter({
+          fd,
+          maxRetries,
+          maxPendingBytes: 5,
+          onError: (_, bytes) => drops.push(bytes),
+        })
+        writer.write('😀')
+        writer.write('a')
+        writer.write('é')
+        await writer.flushAsync()
+        assert.deepEqual(drops, maxRetries ? [2, 5] : [4, 1, 2])
+        assert.equal(calls, 3)
+        writer.close()
+      },
+    )
+  }
+})
+
+it('shares one beforeExit listener and releases idle buffered writers', async () => {
+  const before = process.listenerCount('beforeExit')
+  let writes = 0
+  await simulate(
+    (chunk) => {
+      writes++
+      return Buffer.byteLength(chunk)
+    },
+    () => {
+      const writers = Array.from({ length: 20 }, () =>
+        createFdWriter({ fd, sync: false }),
+      )
+      for (const writer of writers) writer.write('line\n')
+      assert.equal(process.listenerCount('beforeExit'), before + 1)
+      for (const writer of writers) writer.flush()
+      assert.equal(process.listenerCount('beforeExit'), before)
+      for (const writer of writers) writer.write('again\n')
+      for (const writer of writers) writer.close()
+      assert.equal(writes, 40)
+      assert.equal(process.listenerCount('beforeExit'), before)
+    },
+  )
+})

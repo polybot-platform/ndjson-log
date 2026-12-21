@@ -53,6 +53,35 @@ it('validates limits before opening files or installing exit listeners', () => {
     writeFileSync(path, 'keep')
     for (const invalid of [-1, 0, 1.5, NaN, Infinity, 2 ** 53, null, '123']) {
       assert.throws(
+        () => createLogger({ maxPendingBytes: invalid }),
+        /maxPendingBytes/,
+      )
+      assert.throws(
+        () => createStdoutDestination({ maxPendingBytes: invalid }),
+        /maxPendingBytes/,
+      )
+      assert.throws(
+        () =>
+          createFileDestination({
+            path,
+            append: false,
+            maxPendingBytes: invalid,
+          }),
+        /maxPendingBytes/,
+      )
+      if (invalid !== 0) {
+        assert.throws(() => createLogger({ maxRetries: invalid }), /maxRetries/)
+        assert.throws(
+          () => createPrettyDestination({ maxRetries: invalid }),
+          /maxRetries/,
+        )
+        assert.throws(
+          () =>
+            createFileDestination({ path, append: false, maxRetries: invalid }),
+          /maxRetries/,
+        )
+      }
+      assert.throws(
         () => createLogger({ sync: false, minLength: invalid }),
         /minLength/,
       )

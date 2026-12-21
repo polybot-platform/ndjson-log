@@ -56,6 +56,10 @@ export interface LoggerOptions {
   sync?: boolean
   /** Default stdout buffer threshold when `sync: false` and `destinations` is omitted. */
   minLength?: number
+  /** Default stdout retry buffer in bytes. Defaults to 4 MiB. */
+  maxPendingBytes?: number
+  /** Default stdout retries without progress. Defaults to 10. */
+  maxRetries?: number
 }
 
 /**
@@ -403,6 +407,8 @@ export function createLogger(options: LoggerOptions = {}): Logger {
           createStdoutDestination({
             sync: options.sync ?? true,
             minLength: options.minLength,
+            maxPendingBytes: options.maxPendingBytes,
+            maxRetries: options.maxRetries,
           }),
         ]
 

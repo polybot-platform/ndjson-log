@@ -37,6 +37,8 @@ Strings are messages. Pass a record to add top-level fields, or an `Error` to po
 
 ## Benchmarks
 
+These historical measurements predate the serialization and queue changes. See the [current benchmark harness](https://github.com/polybot-platform/ndjson-log/tree/main/bench) to measure the latest code.
+
 The table shows **records per second** for the packed `ndjson-log` 0.1.0 and Pino 10.4.0 on Linux x64 (Intel Core Ultra 5 125H). Each round writes 10,000 records to a fresh temporary file. Rates use the median elapsed time of five rounds after two warmups, including drain, file sync and close. The ndjson-log benchmark explicitly calls `fsync`. The logger itself does not.
 
 | Workload | Bun 1.5.0 ndjson-log | Bun Pino | Node 24.12.0 ndjson-log | Node Pino |
@@ -132,6 +134,8 @@ The logger controls `level` and `time`, even when timestamps are disabled. An ex
 
 ### Request Correlation (`mixin` + `AsyncLocalStorage`)
 
+Use plain objects for `base`, child bindings and mixin results. Configuration errors throw at setup. If a mixin throws or returns an invalid value, the logger skips that context and still emits the call fields.
+
 ```ts
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { createLogger } from 'ndjson-log'
@@ -174,9 +178,9 @@ const logger = createLogger({
 
 ### Serialization failures
 
-Throwing field getters and custom serializers produce `[Unserializable]` without logging exception text. If native JSON encoding fails, the fallback converts bigints to strings, invalid dates to `null`, and ancestor cycles to `[Circular]`. Shared siblings remain separate values. The fallback hides objects with custom `toJSON` methods to avoid revealing their backing fields.
+Throwing field getters, serializers and `toJSON()` methods produce `[Unserializable]` without logging exception text. The logger converts bigints to strings, invalid dates to `null`, and ancestor cycles to `[Circular]`. Shared siblings remain separate values. Errors retain their messages, stacks, causes and enumerable custom fields at any key. Pretty output prints stacks separately and keeps error metadata.
 
-Fallback traversal stops at 64 levels (`[MaxDepth]`) or 10,000 entries (`[Truncated]`). These limits apply to the fallback and error traversal. They do not cap the size of ordinary JSON records.
+Traversal stops at 64 levels (`[MaxDepth]`) for all records. When traversal encounters an error object, bigint or cycle, it also limits nested expansion to 10,000 entries (`[Truncated]`). Ordinary JSON records have no entry limit.
 
 ### Dev Pretty Output & File Mirroring
 
@@ -209,8 +213,8 @@ Delivery is **best effort**. Each destination handles its own failures. A succes
 
 | Destination | `flush()` | `await flushAsync()` | Root `close()` |
 |---|---|---|---|
-| Stdout, including default pretty output | Attempts pending writes immediately | Waits for pending retries to finish or give up | Makes a final attempt and leaves stdout open |
-| File | Attempts pending writes immediately | Waits for the same retries as stdout | Makes a final attempt and closes the file descriptor |
+| Stdout, including default pretty output | Flushes buffered data unless a retry is scheduled | Waits for pending retries to finish or give up | Makes a final attempt and leaves stdout open |
+| File | Flushes buffered data unless a retry is scheduled | Waits for the same retries as stdout | Makes a final attempt and closes the file descriptor |
 | Batch | Requests dispatch, including a partial batch | Waits for the queue to empty and active sends to settle | Stops intake and requests dispatch as capacity becomes available, without waiting |
 
 ### Stdout and files
@@ -218,7 +222,7 @@ Delivery is **best effort**. Each destination handles its own failures. A succes
 Each writer preserves the order of retained chunks. Separate writers and processes sharing a descriptor can interleave output. The logger does not call `fsync` or wait for a downstream reader to consume stdout.
 
 - **Buffering.** The default writes immediately. With `sync: false`, a writer groups chunks until it reaches `minLength` (4,096 characters by default) or its timer fires (100 ms by default). Both modes use `writeSync`. A blocking descriptor can block the event loop.
-- **Backpressure.** Short writes resume at the next UTF-8 byte. A temporary stall triggers up to ten retries with delays from 1 to 512 ms, resetting on progress. While stalled, the writer retains up to 4 MiB and drops incoming chunks that would exceed that limit.
+- **Backpressure.** Short writes resume at the next UTF-8 byte. Set `maxRetries` (default 10, zero disables retries) and `maxPendingBytes` (default 4 MiB, positive integer) on the writer, destination or default stdout logger. Retry delays double from 1 ms up to 512 ms and reset on progress. During a stall, the byte limit covers the unwritten tail and queued chunks. The writer drops chunks that would exceed the limit.
 - **Failures.** Exhausting retries discards pending data. A permanent failure or an abandoned partial write disables the writer. A partial record may already have reached the destination. Pass `onError(error, droppedBytes)` to the writer or destination factory to observe failures. The default warns once per writer. Opening a file can still throw.
 - **File reopening.** Files append by default. If you relied on the previous behavior of clearing the file at startup, pass `append: false`. This truncates the file immediately on open.
 
@@ -238,7 +242,7 @@ Stop accepting work and let active requests finish logging. Then await `logger.f
 
 A timeout rejects only the caller's wait. It cannot interrupt a blocking write or cancel a send. Give network requests their own deadlines. Without a timeout a stalled sender can leave the drain pending indefinitely.
 
-The library installs no signal handlers. Run the shutdown sequence from your own SIGTERM or SIGINT handler. At natural exit, buffered stdout and file writers attempt a final flush via `beforeExit`. Batch timers do not keep the process alive. Explicit `process.exit()`, unhandled termination signals and forced shutdown can lose records.
+The library installs no signal handlers. Run the shutdown sequence from your own SIGTERM or SIGINT handler. At natural exit, buffered stdout and file writers attempt a final flush via one shared `beforeExit` listener. Batch timers do not keep the process alive. Explicit `process.exit()`, unhandled termination signals and forced shutdown can lose records.
 
 ### Offline HTTP example
 

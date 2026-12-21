@@ -36,7 +36,11 @@ const batch: BatchDestinationOptions = {
     for (const line of lines) JSON.parse(line)
   },
 }
-const stdout: StdoutWriterOptions = { sync: false }
+const stdout: StdoutWriterOptions = {
+  sync: false,
+  maxPendingBytes: 4096,
+  maxRetries: 0,
+}
 const fd: FdWriterOptions = { fd: 1 }
 const file: FileWriterOptions = { path: 'application.log' }
 const writers: LogWriter[] = [
@@ -52,6 +56,8 @@ const destinations: DestinationConfig[] = [
   { kind: 'json', writer: writers[1] },
 ]
 const options: LoggerOptions = {
+  maxPendingBytes: 8192,
+  maxRetries: 3,
   level,
   timestamp,
   redact,

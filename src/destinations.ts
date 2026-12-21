@@ -53,6 +53,13 @@ function validateLimit(name: string, value: number): void {
 }
 
 export function validateBuffer(options: StdoutWriterOptions): void {
+  if (options.maxPendingBytes !== undefined)
+    validateLimit('maxPendingBytes', options.maxPendingBytes)
+  if (
+    options.maxRetries !== undefined &&
+    (!Number.isSafeInteger(options.maxRetries) || options.maxRetries < 0)
+  )
+    throw new RangeError('maxRetries must be a non-negative safe integer')
   if (options.sync !== undefined && typeof options.sync !== 'boolean')
     throw new TypeError('sync must be a boolean')
   if (options.minLength !== undefined)
@@ -65,8 +72,12 @@ function validateThreshold(level?: LogLevelWithSilent): void {
   if (level !== undefined) validateLevel(level, 'minLevel')
 }
 
-const MAX_PENDING_BYTES = 4 * 1024 * 1024
-const MAX_RETRIES = 10
+// Only unref'ed buffer timers need an exit hook. Retry timers keep the
+// event loop alive. Snapshot the set in case a flush schedules another write.
+const bufferedFlushes = new Set<() => void>()
+function flushBeforeExit(): void {
+  for (const flush of [...bufferedFlushes]) flush()
+}
 
 /** Write synchronously while the descriptor accepts data. When a nonblocking
  * descriptor stalls, retry on timers so the event loop can drain the pipe. */
@@ -76,6 +87,8 @@ export function createFdWriter(options: FdWriterOptions): LogWriter {
     closeOnExit = false,
     sync = true,
     minLength = 4096,
+    maxPendingBytes = 4 * 1024 * 1024,
+    maxRetries = 10,
     flushIntervalMs = 100,
     onError,
   } = options
@@ -110,7 +123,10 @@ export function createFdWriter(options: FdWriterOptions): LogWriter {
   }
 
   const clearTimer = (): void => {
-    if (timer !== undefined) clearTimeout(timer)
+    if (timer === undefined) return
+    clearTimeout(timer)
+    if (bufferedFlushes.delete(flush) && bufferedFlushes.size === 0)
+      process.off('beforeExit', flushBeforeExit)
     timer = undefined
   }
 
@@ -155,8 +171,8 @@ export function createFdWriter(options: FdWriterOptions): LogWriter {
       if (written === 0) {
         if (
           closed ||
-          retries >= MAX_RETRIES ||
-          bytes + queuedBytes > MAX_PENDING_BYTES
+          retries >= maxRetries ||
+          bytes + queuedBytes > maxPendingBytes
         ) {
           fail(
             reason ?? new Error('Log descriptor made no progress'),
@@ -166,11 +182,10 @@ export function createFdWriter(options: FdWriterOptions): LogWriter {
           return
         }
         pending =
-          typeof chunk === 'string' ||
-          chunk.buffer.byteLength > MAX_PENDING_BYTES
+          typeof chunk === 'string' || chunk.buffer.byteLength > maxPendingBytes
             ? Buffer.from(chunk)
             : chunk
-        timer = setTimeout(drainPending, 2 ** retries++)
+        timer = setTimeout(drainPending, 2 ** Math.min(retries++, 9))
         return
       }
       // A short write can end in the middle of a UTF-8 code point.
@@ -203,13 +218,11 @@ export function createFdWriter(options: FdWriterOptions): LogWriter {
     if (!pending && drain) finish()
   }
 
-  if (!sync) process.once('beforeExit', flush)
-
   const write = (chunk: string): void => {
     if (closed || failed) return
     if (pending) {
       const size = Buffer.byteLength(chunk)
-      if (pending.length + queuedBytes + size > MAX_PENDING_BYTES) {
+      if (pending.length + queuedBytes + size > maxPendingBytes) {
         report(new Error('Log descriptor retry buffer full'), size)
         return
       }
@@ -221,6 +234,8 @@ export function createFdWriter(options: FdWriterOptions): LogWriter {
       buffer += chunk
       if (buffer.length >= minLength) flush()
       else if (!timer) {
+        if (!bufferedFlushes.size) process.on('beforeExit', flushBeforeExit)
+        bufferedFlushes.add(flush)
         timer = setTimeout(flush, flushIntervalMs)
         timer.unref?.()
       }
@@ -239,7 +254,6 @@ export function createFdWriter(options: FdWriterOptions): LogWriter {
   const close = (): void => {
     if (closed) return
     closed = true
-    if (!sync) process.off('beforeExit', flush)
     flush()
     if (closeOnExit) {
       try {
@@ -257,6 +271,10 @@ export function createFdWriter(options: FdWriterOptions): LogWriter {
  * Writer options for stdout destinations.
  */
 export interface StdoutWriterOptions {
+  /** Maximum UTF-8 bytes retained during a stall. Defaults to 4 MiB. */
+  maxPendingBytes?: number
+  /** Consecutive retries without progress. Defaults to 10. Zero disables retries. */
+  maxRetries?: number
   /** Reports dropped bytes on overflow, terminal write failure, or a failed close. */
   onError?: (error: unknown, droppedBytes: number) => void
   /** Write immediately instead of buffering. Defaults to `true`. */
@@ -279,6 +297,8 @@ export function createStdoutWriter(options?: StdoutWriterOptions): LogWriter {
     closeOnExit: false,
     sync: options?.sync,
     minLength: options?.minLength,
+    maxPendingBytes: options?.maxPendingBytes,
+    maxRetries: options?.maxRetries,
     flushIntervalMs: options?.flushIntervalMs,
     onError: options?.onError,
   })
@@ -313,6 +333,8 @@ export function createFileWriter(options: FileWriterOptions): LogWriter {
     closeOnExit: true,
     sync: options.sync ?? true,
     minLength: options.minLength,
+    maxPendingBytes: options.maxPendingBytes,
+    maxRetries: options.maxRetries,
     flushIntervalMs: options.flushIntervalMs,
     onError: options.onError,
   })
