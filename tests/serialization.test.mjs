@@ -126,3 +126,22 @@ it('bounds fallback expansion of shared branches and protects throwing toJSON ac
   assert.doesNotMatch(json[0], /secret-/)
   assert.equal(JSON.parse(json[0]).protected, '[Unserializable]')
 })
+
+it('omits undefined and symbol properties while preserving array positions and bindings', () => {
+  for (const multi of [false, true]) {
+    const { log, json } = capture({ base: { id: 'base' } }, multi)
+    log.info({
+      id: undefined,
+      ignored: Symbol('private'),
+      nested: { omitted: undefined, kept: null },
+      items: [undefined, Symbol('private')],
+    })
+    assert.deepEqual(JSON.parse(json[0]), {
+      level: 'info',
+      id: 'base',
+      nested: { kept: null },
+      items: [null, null],
+    })
+    log.close()
+  }
+})

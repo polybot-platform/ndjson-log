@@ -190,3 +190,33 @@ it('preserves FIFO across growth, wraparound, byte evictions and a partial final
   )
   writer.close()
 })
+
+it('keeps byte counts through wrapped growth and a stalled flush below batch size', async () => {
+  let release
+  const blocked = new Promise((resolve) => {
+    release = resolve
+  })
+  const sent = []
+  const drops = []
+  const { writer } = createBatchDestination({
+    maxBatchSize: 5,
+    maxQueueSize: 19,
+    maxQueueBytes: 40,
+    flushIntervalMs: 60000,
+    send(lines) {
+      sent.push(lines)
+      if (sent.length === 1) return blocked
+    },
+    onDrop: (event) => drops.push(event),
+  })
+  for (let i = 0; i < 5; i++) writer.write('start')
+  for (let i = 0; i < 18; i++) writer.write(i % 2 ? '漢' : 'x')
+  writer.write('é'.repeat(19))
+  assert.deepEqual(drops, [{ reason: 'overflow', count: 18, bytes: 36 }])
+  release()
+  await blocked
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  assert.deepEqual(sent, [Array(5).fill('start'), ['é'.repeat(19)]])
+  await writer.flushAsync()
+  writer.close()
+})

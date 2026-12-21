@@ -567,6 +567,8 @@ export function createBatchDestination(
   // Grow with actual occupancy, even for very large configured limits. Clear
   // consumed slots immediately so a stalled collector cannot retain old strings.
   let queue = new Array<string>(Math.min(16, maxQueueSize))
+  // Cache UTF-8 sizes so draining and eviction never rescan queued strings.
+  let lengths = new Uint32Array(queue.length)
   let head = 0
   let size = 0
   let queuedBytes = 0
@@ -574,21 +576,29 @@ export function createBatchDestination(
   const enqueue = (line: string, bytes: number): void => {
     if (size === queue.length) {
       const next = new Array<string>(Math.min(size * 2, maxQueueSize))
-      for (let i = 0; i < size; i++) next[i] = queue[(head + i) % size]
+      const nextLengths = new Uint32Array(next.length)
+      for (let i = 0; i < size; i++) {
+        const index = (head + i) % size
+        next[i] = queue[index]
+        nextLengths[i] = lengths[index]
+      }
+      lengths = nextLengths
       queue = next
       head = 0
     }
-    queue[(head + size) % queue.length] = line
+    const tail = (head + size) % queue.length
+    queue[tail] = line
+    lengths[tail] = bytes
     size++
     queuedBytes += bytes
   }
 
   const dequeue = (): string => {
     const line = queue[head]
+    queuedBytes -= lengths[head]
     queue[head] = ''
     head = (head + 1) % queue.length
     size--
-    queuedBytes -= Buffer.byteLength(line)
     return line
   }
 
@@ -693,7 +703,8 @@ export function createBatchDestination(
     }
     const droppedBytes = before - queuedBytes
     enqueue(line, bytes)
-    if (size >= maxBatchSize || drain) {
+    // An outstanding flush resumes in complete() or the current pump loop.
+    if (!flushRequested && (size >= maxBatchSize || drain)) {
       flush()
     } else if (!timer && !flushRequested) {
       timer = setTimeout(flush, flushIntervalMs)

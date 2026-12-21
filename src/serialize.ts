@@ -237,7 +237,13 @@ function copyRecord(fields: Fields, parent?: Traversal): Fields {
       setField(copy, key, value)
       continue
     }
-    if (typeof value === 'function') continue
+    // Skip omitted properties before allocating traversal state.
+    if (
+      value === undefined ||
+      typeof value === 'symbol' ||
+      typeof value === 'function'
+    )
+      continue
     walk ??= { ancestors: [fields], remaining: MAX_ENTRIES, fallback: false }
     const item = normalize(value, key, walk)
     if (item !== undefined) setField(copy, key, item)
