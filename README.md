@@ -158,82 +158,96 @@ const logger = createLogger({
 })
 ```
 
-### Stdout and file delivery
+## Delivery and graceful shutdown
 
-File writers append by default. If you relied on the previous default of clearing the file at startup, set `append: false` explicitly. Opening a file in that mode immediately truncates it.
+Delivery is **best effort**. Each destination handles its own failures. A successful `flushAsync()` means the drain finished, even if a writer dropped data or a sender rejected a batch. Use the callbacks below to track losses.
 
-Set `sync: false` to buffer writes until `minLength` or `flushIntervalMs` is reached. Both modes use `writeSync`, so a blocking descriptor can still block the event loop.
+| Destination | `flush()` | `await flushAsync()` | Root `close()` |
+|---|---|---|---|
+| Stdout, including default pretty output | Attempts pending writes immediately | Waits for pending retries to finish or give up | Makes a final attempt and leaves stdout open |
+| File | Attempts pending writes immediately | Waits for the same retries as stdout | Makes a final attempt and closes the file descriptor |
+| Batch | Requests dispatch, including a partial batch | Waits for the queue to empty and active sends to settle | Stops intake and requests dispatch as capacity becomes available, without waiting |
 
-Short writes resume at the next UTF-8 byte. On a transient stall, the writer retries up to ten times with exponential delays from 1 to 512 ms, resetting on progress. While stalled it retains up to 4 MiB and drops incoming chunks that would exceed the limit. Retry exhaustion drops pending data. Permanent failures and abandoned partial writes disable that writer to avoid appending to an incomplete record. Other destinations continue receiving logs.
+### Stdout and files
 
-- Pass `onError(error, droppedBytes)` to stdout, file or descriptor writers to observe failures. The default emits one warning per writer. Opening a file can still throw.
-- For a custom destination, set `onWriterError(error)` on the destination to observe exceptions from its writer, including rejected drains. The default warns once per destination.
-- Stop logging, then `await logger.flushAsync()` before `logger.close()`. A drain completes after delivery or reported failure. Synchronous `flush()` initiates retries and `close()` makes a final attempt without waiting for retries.
+Each writer preserves the order of retained chunks. Separate writers and processes sharing a descriptor can interleave output. The logger does not call `fsync` or wait for a downstream reader to consume stdout.
 
-### Graceful shutdown
+- **Buffering.** The default writes immediately. With `sync: false`, a writer groups chunks until it reaches `minLength` (4,096 characters by default) or its timer fires (100 ms by default). Both modes use `writeSync`. A blocking descriptor can block the event loop.
+- **Backpressure.** Short writes resume at the next UTF-8 byte. A temporary stall triggers up to ten retries with delays from 1 to 512 ms, resetting on progress. While stalled, the writer retains up to 4 MiB and drops incoming chunks that would exceed that limit.
+- **Failures.** Exhausting retries discards pending data. A permanent failure or an abandoned partial write disables the writer. A partial record may already have reached the destination. Pass `onError(error, droppedBytes)` to the writer or destination factory to observe failures. The default warns once per writer. Opening a file can still throw.
+- **File reopening.** Files append by default. If you relied on the previous behavior of clearing the file at startup, pass `append: false`. This truncates the file immediately on open.
 
-Stop accepting work, let active requests finish logging, then drain and close the root logger. For example, call this function from your application's shutdown handler after handling SIGTERM or SIGINT.
+For a custom writer, set `onWriterError(error)` on the destination to observe thrown errors and rejected drains. The default warns once per destination.
 
-```ts
-async function shutdownLogs() {
-  try {
-    await logger.flushAsync({ timeoutMs: 5000 })
-  } catch (error) {
-    console.error('Log drain timed out', error)
-  } finally {
-    logger.close()
-  }
+### Batch delivery
+
+`createBatchDestination` calls `send(lines)` in the application process. Each string contains one JSON record without its trailing newline. Return a promise covering the entire send so the logger can count it toward concurrency and wait for it during a drain. Synchronous work inside `send` still runs on the logging thread.
+
+- **Ordering.** Batches dispatch in queue order, by default at 100 lines or after 2 seconds. One send runs at a time. With `maxConcurrency` above one, batches may finish out of order.
+- **Overflow.** The waiting queue defaults to 10,000 lines or 8 MiB of UTF-8 payload. When a new line would exceed either limit, the oldest waiting lines are evicted first. A line larger than `maxQueueBytes` is rejected without evicting anything. Each active batch can retain an additional `maxBatchSize` lines and up to `maxQueueBytes` bytes. These bounds exclude runtime overhead and sender allocations.
+- **Failures.** Use `onDrop({ reason, count, bytes })` for `overflow` and `oversized` drops. Use `onError(error, batch)` for a thrown or rejected send. The logger does not retry failed batches. Without callbacks, these losses are silent. Report failures outside the affected logger to avoid recursive logging.
+
+### Shutting down
+
+Stop accepting work and let active requests finish logging. Then await `logger.flushAsync({ timeoutMs: 5000 })` and close the root logger in `finally`. New batch writes can extend a drain, while other destinations may buffer new records after their drains finish.
+
+A timeout rejects only the caller's wait. It cannot interrupt a blocking write or cancel a send. Give network requests their own deadlines. Without a timeout a stalled sender can leave the drain pending indefinitely.
+
+The library installs no signal handlers. Run the shutdown sequence from your own SIGTERM or SIGINT handler. At natural exit, buffered stdout and file writers attempt a final flush via `beforeExit`. Batch timers do not keep the process alive. Explicit `process.exit()`, unhandled termination signals and forced shutdown can lose records.
+
+### Offline HTTP example
+
+Save this as `shutdown.mjs` in a project with `ndjson-log` installed. Run `node shutdown.mjs` or `bun shutdown.mjs`. The mock returns HTTP 503 without opening a network connection. The example reports one failed record even though the drain resolves.
+
+```js
+import { createBatchDestination, createLogger } from 'ndjson-log'
+
+async function mockFetch(request) {
+  await request.text()
+  return new Response(null, { status: 503 })
 }
-```
 
-- `flush()` attempts buffered writes and requests batch dispatch. It returns before pending retries or asynchronous sends finish.
-- `flushAsync()` waits for retained work. Concurrent batch writes can extend the drain. Other destinations can buffer new records after their own drain finishes. Stop producers first.
-- A timeout rejects that wait only. It cannot interrupt a blocking write or cancel a send. Give network requests their own cancellation deadlines. Without a timeout a stalled sender can leave the drain pending indefinitely.
-- Root `close()` stops new records and asks batch writers to dispatch retained lines as capacity permits. It does not await delivery.
-- On natural exit, buffered file and stdout writers attempt a final flush via `beforeExit`. Batch timers are unreferenced. Explicit `process.exit()`, unhandled termination signals and forced shutdown can lose logs. The library installs no signal handlers.
-
-### Shipping to Datadog, Splunk, Graylog, Loki, or Axiom
-
-1. **Recommended in production (out-of-process):** Write NDJSON to `stdout` and forward it with your platform's log drain, Fluent Bit, Vector, Datadog Agent, or OpenTelemetry Collector.
-2. **Direct push (in-process async batching):** Use `createBatchDestination` when you need to ship logs directly over HTTP without a sidecar or worker thread. By default, one send runs at a time. Increase `maxConcurrency` for parallel delivery if out-of-order completion is acceptable.
-
-The waiting queue holds up to 10,000 lines or 8 MiB of UTF-8 payload by default, excluding trailing newlines. Overflow evicts the oldest waiting lines. A single line exceeding `maxQueueBytes` is rejected without evicting anything. Each active batch adds up to `maxBatchSize` lines and `maxQueueBytes` bytes. These bounds exclude runtime overhead and allocations made by `send`.
-
-Use `onDrop` for overflow and oversized records, and `onError` for failed sends. Failed batches are not retried. Stop producing logs before awaiting `logger.flushAsync()`. It waits for retained sends to settle, so set a timeout in your sender.
-
-```ts
-import { createBatchDestination, createLogger, createStdoutDestination } from 'ndjson-log'
-
+let failed = 0
+let dropped = 0
 const logger = createLogger({
   destinations: [
-    createStdoutDestination(),
     createBatchDestination({
-      maxBatchSize: 100,
-      flushIntervalMs: 2000,
-      maxQueueSize: 10_000,
-      maxQueueBytes: 8 * 1024 * 1024,
-      maxConcurrency: 1,
-      onDrop: ({ reason, count }) => console.warn('Logs dropped', reason, count),
-      send: async (lines) => {
-        const response = await fetch('https://http-intake.logs.datadoghq.com/api/v2/logs', {
+      async send(lines) {
+        const request = new Request('https://collector.invalid/logs', {
           method: 'POST',
-          signal: AbortSignal.timeout(5000),
-          headers: {
-            'Content-Type': 'application/json',
-            'DD-API-KEY': process.env.DD_API_KEY ?? '',
-          },
-          body: JSON.stringify(lines.map((line) => JSON.parse(line))),
+          headers: { 'Content-Type': 'application/x-ndjson' },
+          body: lines.join('\n') + '\n',
+          signal: AbortSignal.timeout(2000),
         })
-        if (!response.ok) throw new Error(`Collector returned ${response.status}`)
+        const response = await mockFetch(request)
+        if (!response.ok) throw new Error(`HTTP ${response.status}`)
       },
-      onError: (err) => console.error('Log shipping failed:', err),
+      onError(error, batch) {
+        failed += batch.length
+        console.error('Send failed', error.message)
+      },
+      onDrop({ count }) {
+        dropped += count
+      },
     }),
   ],
 })
 
-// Graceful shutdown
-await logger.flushAsync()
+logger.info('Synthetic shutdown check')
+
+try {
+  await logger.flushAsync({ timeoutMs: 5000 })
+} catch (error) {
+  console.error('Drain incomplete', error)
+  process.exitCode = 1
+} finally {
+  logger.close()
+}
+
+console.log(JSON.stringify({ failed, dropped }))
 ```
+
+For a real collector, replace the URL and `mockFetch` with your endpoint and `fetch`. Adapt authentication and the payload format to your collector. Check `response.ok` because HTTP error responses can resolve normally.
 
 ## Tested runtimes
 

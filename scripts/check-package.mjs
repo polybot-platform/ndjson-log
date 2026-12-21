@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { execFileSync, spawnSync } from 'node:child_process'
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -100,8 +106,30 @@ try {
     })
     assert.match(lines[1], /INFO: consumer {"id":42}$/)
   }
-  for (const runtime of [process.execPath, 'bun'])
+  // Exercise the exact copy-paste example shipped in the installed README.
+  const readme = readFileSync(
+    join(project, 'node_modules/ndjson-log/README.md'),
+    'utf8',
+  )
+  const example = readme
+    .split('### Offline HTTP example')[1]
+    ?.split('```js')[1]
+    ?.split('```')[0]
+  assert.ok(example, 'missing offline shutdown example')
+  writeFileSync(join(project, 'shutdown.mjs'), example)
+  for (const runtime of [process.execPath, 'bun']) {
     check(run(runtime, ['consumer.mjs']))
+    const result = spawnSync(runtime, ['shutdown.mjs'], {
+      cwd: project,
+      encoding: 'utf8',
+      timeout: 10000,
+      env: { ...process.env, NODE_PATH: '' },
+    })
+    assert.ifError(result.error)
+    assert.equal(result.status, 0, result.stderr)
+    assert.match(result.stderr, /Send failed HTTP 503/)
+    assert.deepEqual(JSON.parse(result.stdout), { failed: 1, dropped: 0 })
+  }
   const binary = join(
     isolated,
     process.platform === 'win32' ? 'consumer.exe' : 'consumer',
