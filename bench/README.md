@@ -41,12 +41,12 @@ Medians across three trials per row on the same Linux host as the throughput run
 
 | Runtime | Scenario | Request p95 / p99 (ms) | Loop delay p95 / p99 (ms) | Received | Dropped | Time per batch (ms) | Drain (ms) | RSS (MiB) |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| Bun | disabled | 0.12 / 0.28 | 0.11 / 0.52 | 0 | 0 | n/a | 0.3 | 63.4 |
-| Bun | stdout | 0.16 / 0.55 | 0.70 / 1.26 | 5,519 | 26,481 | n/a | 506.7 | 78.1 |
-| Bun | batch | 0.19 / 0.41 | 0.26 / 0.61 | 1,856 | 30,144 | 10.16 | 88.4 | 74.5 |
-| Node | disabled | 1.03 / 2.39 | 0.39 / 3.66 | 0 | 0 | n/a | 0.2 | 248.7 |
-| Node | stdout | 1.24 / 2.99 | 0.47 / 3.58 | 14,876 | 17,124 | n/a | 504.6 | 255.1 |
-| Node | batch | 1.14 / 2.53 | 0.36 / 3.64 | 8,128 | 23,872 | 10.18 | 86.7 | 250.1 |
+| Bun | disabled | 0.12 / 0.26 | 0.08 / 0.61 | 0 | 0 | n/a | 0.4 | 62.9 |
+| Bun | stdout | 0.19 / 0.54 | 0.66 / 2.55 | 5,462 | 26,538 | n/a | 508.6 | 78.5 |
+| Bun | batch | 0.19 / 0.44 | 0.19 / 0.64 | 1,792 | 30,208 | 10.19 | 84.5 | 74.6 |
+| Node | disabled | 1.28 / 2.92 | 0.48 / 3.62 | 0 | 0 | n/a | 0.2 | 250.1 |
+| Node | stdout | 1.19 / 3.00 | 0.49 / 4.17 | 14,813 | 17,187 | n/a | 505.2 | 256.2 |
+| Node | batch | 1.09 / 2.45 | 0.41 / 3.76 | 8,192 | 23,808 | 10.19 | 84.3 | 242.5 |
 
 ## Serialization and queue microbenchmarks
 
