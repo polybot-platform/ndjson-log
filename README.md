@@ -43,17 +43,17 @@ The table shows **records per second** for the packed `ndjson-log` 0.1.0 and Pin
 
 | Workload | Bun 1.5.0 ndjson-log | Bun Pino | Node 24.12.0 ndjson-log | Node Pino |
 |---|---:|---:|---:|---:|
-| Structured request, sync | 585,319 | 347,223 | 441,097 | 270,893 |
-| Structured request, buffered | 816,130 | 316,057 | 594,507 | 211,045 |
-| Request with mixin, sync | 527,464 | 288,948 | 383,072 | 246,075 |
-| Error, sync | 418,340 | 249,388 | 280,915 | 166,798 |
-| Pretty, sync | 485,685 | 133,936 | 300,941 | 75,682 |
+| Structured request, sync | 598,052 | 335,488 | 431,886 | 261,072 |
+| Structured request, buffered | 801,934 | 312,759 | 553,565 | 214,325 |
+| Request with mixin, sync | 521,959 | 292,890 | 372,633 | 249,244 |
+| Error, sync | 418,172 | 258,447 | 265,655 | 173,120 |
+| Pretty, sync | 481,753 | 133,077 | 281,988 | 65,787 |
 
 The JSON cases use ISO timestamps, string levels, environment and PID. The request includes five HTTP and tenant fields. The mixin adds a request ID from `AsyncLocalStorage`. The error case reuses one error per process. Pretty printing runs in-process with colors disabled and uses pino-pretty 13.2.0 for Pino.
 
-Both buffered writers use a 4,096 threshold on ASCII inputs. ndjson-log groups synchronous writes. Pino schedules asynchronous writes. File throughput depends on storage and workload. For request latency, memory snapshots and dropped records under load, see the [overload measurements](https://github.com/polybot-platform/ndjson-log/blob/b9d4ef524c2f317c2a01639afc4c419d9b030c6b/bench/README.md#recorded-overload-results).
+Both buffered writers use a 4,096 threshold on ASCII inputs. ndjson-log groups synchronous writes. Pino schedules asynchronous writes. File throughput depends on storage and workload. For request latency, memory snapshots and dropped records under load, see the [overload measurements](https://github.com/polybot-platform/ndjson-log/blob/c87e5660c0f730c40e26e1ca36168bd0a4025acb/bench/README.md#recorded-overload-results).
 
-[Reproduction commands and methodology](https://github.com/polybot-platform/ndjson-log/blob/b9d4ef524c2f317c2a01639afc4c419d9b030c6b/bench/README.md) · [Bun samples](https://github.com/polybot-platform/ndjson-log/blob/b9d4ef524c2f317c2a01639afc4c419d9b030c6b/bench/results/bun.json) · [Node samples](https://github.com/polybot-platform/ndjson-log/blob/b9d4ef524c2f317c2a01639afc4c419d9b030c6b/bench/results/node.json) · [Latency samples](https://github.com/polybot-platform/ndjson-log/blob/b9d4ef524c2f317c2a01639afc4c419d9b030c6b/bench/results/latency.json)
+[Reproduction commands and methodology](https://github.com/polybot-platform/ndjson-log/blob/c87e5660c0f730c40e26e1ca36168bd0a4025acb/bench/README.md) · [Bun samples](https://github.com/polybot-platform/ndjson-log/blob/c87e5660c0f730c40e26e1ca36168bd0a4025acb/bench/results/bun.json) · [Node samples](https://github.com/polybot-platform/ndjson-log/blob/c87e5660c0f730c40e26e1ca36168bd0a4025acb/bench/results/node.json) · [Latency samples](https://github.com/polybot-platform/ndjson-log/blob/c87e5660c0f730c40e26e1ca36168bd0a4025acb/bench/results/latency.json)
 
 ## Public API
 
