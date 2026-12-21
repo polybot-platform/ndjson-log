@@ -201,7 +201,7 @@ export function serializeFieldsFragment(
   if (obj instanceof Error) {
     const customErr = options?.serializers?.err
     const serialized = customErr ? customErr(obj) : serializeError(obj)
-    return `"err":${JSON.stringify(serialized)},`
+    return serializeFieldsFragment({ err: serialized })
   }
 
   let target = obj
@@ -217,6 +217,8 @@ export function serializeFieldsFragment(
   try {
     const raw = JSON.stringify(target)
     if (raw === '{}' || raw === undefined) return ''
+    // A custom toJSON can replace the entire record with a scalar or array.
+    if (raw[0] !== '{') return `"value":${raw},`
     return `${raw.slice(1, -1)},`
   } catch {
     return serializeFieldsSlow(target)

@@ -37,6 +37,8 @@ logger.info({ method: 'POST', path: '/api/chat', status: 200 }, 'Request handled
 logger.error({ err: new Error('Upstream timeout'), statusCode: 502 }, 'Provider failed')
 ```
 
+Strings are messages. Pass a record to add top-level fields, or an `Error` to populate `err`. Arrays, dates, numbers, booleans, bigints and `null` go under `value`. A record whose `toJSON()` returns an array or scalar also uses `value`. Undefined, functions and symbols are omitted.
+
 ## Benchmarks
 
 All benchmarks compare `ndjson-log` against `pino` 10.4 (+ `pino-pretty` 13.2) configured identically with ISO timestamps (`isoTime`), string level labels (`{ level: label }`), and `base: { env, pid }`, writing to `/dev/null`.

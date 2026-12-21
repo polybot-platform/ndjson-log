@@ -101,10 +101,15 @@ function parseLogArgs(
   if (typeof first === 'string') {
     return { msg: first }
   }
-  if (first !== null && typeof first === 'object') {
+  if (
+    first !== null &&
+    typeof first === 'object' &&
+    !Array.isArray(first) &&
+    !(first instanceof Date)
+  ) {
     return { fields: first as Record<string, unknown> | Error, msg: second }
   }
-  return { msg: second }
+  return { fields: { value: first }, msg: second }
 }
 
 function emitSingleJson(
