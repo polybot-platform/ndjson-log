@@ -11,6 +11,7 @@ import {
   createStdoutWriter,
   type DestinationConfig,
   type FdWriterOptions,
+  type FileWriter,
   type FileWriterOptions,
   type LogFn,
   type Logger,
@@ -48,6 +49,9 @@ const writers: LogWriter[] = [
   createFdWriter(fd),
   createFileWriter(file),
 ]
+const rotated: FileWriter = createFileDestination(file).writer
+rotated.reopen()
+rotated.close()
 const destinations: DestinationConfig[] = [
   createStdoutDestination({ ...stdout, minLevel: minimum }),
   createPrettyDestination({ ...pretty, writer: writers[0] }),

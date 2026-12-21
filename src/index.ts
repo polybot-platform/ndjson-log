@@ -474,6 +474,7 @@ export {
   createStdoutWriter,
   type DestinationConfig,
   type FdWriterOptions,
+  type FileWriter,
   type FileWriterOptions,
   type LogWriter,
   type StdoutWriterOptions,

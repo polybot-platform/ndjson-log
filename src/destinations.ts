@@ -1,5 +1,5 @@
-import fs, { closeSync, mkdirSync, openSync } from 'node:fs'
-import { dirname } from 'node:path'
+import fs, { closeSync, fstatSync, mkdirSync, openSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
 import { type LogLevelWithSilent, validateLevel } from './levels.js'
 import type { PrettyOptions } from './pretty.js'
 
@@ -15,6 +15,18 @@ export interface LogWriter {
   flushAsync?(): Promise<void>
   /** Flushes and releases the underlying resource (when owned). */
   close(): void
+}
+
+/**
+ * File sink that can switch to a new file after external log rotation.
+ */
+export interface FileWriter extends LogWriter {
+  /**
+   * Flushes to the current file, then opens the configured path again, always
+   * appending. If opening fails, reports the error and keeps the current file.
+   * Does nothing after `close()`.
+   */
+  reopen(): void
 }
 
 /**
@@ -82,11 +94,29 @@ function flushBeforeExit(): void {
 // How long a full disk is left alone before the next record tries it again.
 const DISK_FULL_RETRY_MS = 1000
 
+function isSameFile(first: number, second: number): boolean {
+  try {
+    const a = fstatSync(first, { bigint: true })
+    const b = fstatSync(second, { bigint: true })
+    return a.ino === b.ino && a.dev === b.dev
+  } catch {
+    // The previous descriptor may have been closed by someone else.
+    return false
+  }
+}
+
 /** Write synchronously while the descriptor accepts data. When a nonblocking
  * descriptor stalls, retry on timers so the event loop can drain the pipe. */
 export function createFdWriter(options: FdWriterOptions): LogWriter {
+  const { write, flush, flushAsync, close } = createDescriptorWriter(options)
+  return { write, flush, flushAsync, close }
+}
+
+function createDescriptorWriter(
+  options: FdWriterOptions,
+  openAgain?: () => number,
+): FileWriter {
   const {
-    fd,
     closeOnExit = false,
     sync = true,
     minLength = 4096,
@@ -97,9 +127,16 @@ export function createFdWriter(options: FdWriterOptions): LogWriter {
   } = options
 
   validateBuffer(options)
-  if (!Number.isInteger(fd) || fd < 0 || fd > 2_147_483_647)
+  if (
+    !Number.isInteger(options.fd) ||
+    options.fd < 0 ||
+    options.fd > 2_147_483_647
+  )
     throw new RangeError('fd must be a non-negative 32-bit integer')
+  let { fd } = options
   let closed = false
+  // Give up on a stalled write instead of scheduling another retry.
+  let lastAttempt = false
   let failed = false
   let warned = false
   let partial = false
@@ -165,7 +202,7 @@ export function createFdWriter(options: FdWriterOptions): LogWriter {
 
   const send = (chunk: string | Buffer): void => {
     let separator = 0
-    if (diskFull && lineOpen && typeof chunk === 'string') {
+    if (lineOpen && typeof chunk === 'string') {
       chunk = `\n${chunk}`
       separator = 1
     }
@@ -189,7 +226,7 @@ export function createFdWriter(options: FdWriterOptions): LogWriter {
       if (written === bytes) break
       if (written === 0) {
         if (
-          closed ||
+          lastAttempt ||
           retries >= maxRetries ||
           bytes + queuedBytes > maxPendingBytes
         ) {
@@ -228,8 +265,14 @@ export function createFdWriter(options: FdWriterOptions): LogWriter {
   }
 
   function flush(): void {
-    // A retry timer owns a stalled write. Only close may preempt it.
-    if (!pending || closed) drainPending()
+    // A retry timer owns a stalled write. Only finishNow may preempt it.
+    if (!pending) drainPending()
+  }
+
+  function finishNow(): void {
+    lastAttempt = true
+    drainPending()
+    lastAttempt = false
   }
 
   function drainPending(): void {
@@ -281,20 +324,42 @@ export function createFdWriter(options: FdWriterOptions): LogWriter {
     return drain
   }
 
-  const close = (): void => {
-    if (closed) return
-    closed = true
-    flush()
-    if (closeOnExit) {
-      try {
-        closeSync(fd)
-      } catch (error) {
-        report(error, 0)
-      }
+  const closeDescriptor = (descriptor: number): void => {
+    try {
+      closeSync(descriptor)
+    } catch (error) {
+      report(error, 0)
     }
   }
 
-  return { write, flush, flushAsync, close }
+  const close = (): void => {
+    if (closed) return
+    closed = true
+    finishNow()
+    if (closeOnExit) closeDescriptor(fd)
+  }
+
+  const reopen = (): void => {
+    if (closed || !openAgain) return
+    finishNow()
+    const previous = fd
+    try {
+      fd = openAgain()
+    } catch (error) {
+      // Runs in signal handlers, so report instead of throwing.
+      report(error, 0)
+      return
+    }
+    // Terminate a cut-off record only if this is still the same file.
+    lineOpen &&= isSameFile(previous, fd)
+    failed = false
+    partial = false
+    warned = false
+    diskFull = undefined
+    closeDescriptor(previous)
+  }
+
+  return { write, flush, flushAsync, close, reopen }
 }
 
 /**
@@ -305,7 +370,7 @@ export interface StdoutWriterOptions {
   maxPendingBytes?: number
   /** Consecutive retries without progress. Defaults to 10. Zero disables retries. */
   maxRetries?: number
-  /** Reports dropped bytes on overflow, terminal write failure, or a failed close. */
+  /** Reports dropped bytes on overflow, terminal write failure, or a failed close or reopen. */
   onError?: (error: unknown, droppedBytes: number) => void
   /** Write immediately instead of buffering. Defaults to `true`. */
   sync?: boolean
@@ -350,24 +415,31 @@ export interface FileWriterOptions extends StdoutWriterOptions {
  * Creates a writer targeting a file on disk.
  *
  * @param options - File path and open/buffering settings.
- * @returns A {@link LogWriter} owning the opened file descriptor.
+ * @returns A {@link FileWriter} owning the opened file descriptor.
  */
-export function createFileWriter(options: FileWriterOptions): LogWriter {
+export function createFileWriter(options: FileWriterOptions): FileWriter {
   validateBuffer(options)
-  if (options.mkdir) {
-    mkdirSync(dirname(options.path), { recursive: true })
+  // Reopen the same location even if the working directory changes later.
+  const path = resolve(options.path)
+  const { mkdir } = options
+  const open = (flags: 'a' | 'w'): number => {
+    if (mkdir) mkdirSync(dirname(path), { recursive: true })
+    return openSync(path, flags)
   }
-  const fd = openSync(options.path, options.append === false ? 'w' : 'a')
-  return createFdWriter({
-    fd,
-    closeOnExit: true,
-    sync: options.sync ?? true,
-    minLength: options.minLength,
-    maxPendingBytes: options.maxPendingBytes,
-    maxRetries: options.maxRetries,
-    flushIntervalMs: options.flushIntervalMs,
-    onError: options.onError,
-  })
+  return createDescriptorWriter(
+    {
+      fd: open(options.append === false ? 'w' : 'a'),
+      closeOnExit: true,
+      sync: options.sync ?? true,
+      minLength: options.minLength,
+      maxPendingBytes: options.maxPendingBytes,
+      maxRetries: options.maxRetries,
+      flushIntervalMs: options.flushIntervalMs,
+      onError: options.onError,
+    },
+    // A repeated signal without a rotation must never erase the file.
+    () => open('a'),
+  )
 }
 
 /**
@@ -395,7 +467,7 @@ export function createStdoutDestination(
  */
 export function createFileDestination(
   options: FileWriterOptions & { minLevel?: LogLevelWithSilent },
-): DestinationConfig {
+): DestinationConfig & { writer: FileWriter } {
   validateThreshold(options?.minLevel)
   return {
     kind: 'json',

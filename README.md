@@ -66,7 +66,7 @@ Import named exports from `ndjson-log`. The supported API covers creating logger
 | Logging | `createLogger` | `Logger`, `LoggerOptions`, `LogFn`, `LogLevel`, `LogLevelWithSilent` |
 | Record options | Configured on the logger | `TimestampOption`, `RedactConfig`, `Serializers` |
 | Output destinations | `createStdoutDestination`, `createFileDestination`, `createPrettyDestination`, `createBatchDestination` | `DestinationConfig`, `PrettyOptions`, `BatchDestinationOptions` |
-| Writers | `createStdoutWriter`, `createFileWriter`, `createFdWriter` | `LogWriter`, `StdoutWriterOptions`, `FileWriterOptions`, `FdWriterOptions` |
+| Writers | `createStdoutWriter`, `createFileWriter`, `createFdWriter` | `LogWriter`, `FileWriter`, `StdoutWriterOptions`, `FileWriterOptions`, `FdWriterOptions` |
 
 A destination selects a format and optional minimum level. Its writer receives the formatted text. Use a custom writer to capture complete records while keeping the logger's serialization, field precedence and redaction rules.
 
@@ -230,6 +230,35 @@ Each writer preserves the order of retained chunks. Separate writers and process
 - **File reopening.** Files append by default. If you relied on the previous behavior of clearing the file at startup, pass `append: false`. This truncates the file immediately on open.
 
 For a custom writer, set `onWriterError(error)` on the destination to observe thrown errors and rejected drains. The default warns once per destination.
+
+### Log rotation
+
+File writers have a `reopen()` method for tools such as `logrotate` that rename the active file. Keep the destination and call it from your own signal handler:
+
+```ts
+import { createFileDestination, createLogger } from 'ndjson-log'
+
+const file = createFileDestination({ path: '/var/log/app/app.log' })
+const logger = createLogger({ destinations: [file] })
+
+process.on('SIGHUP', () => file.writer.reopen())
+```
+
+Then have `logrotate` rename the file and signal the process:
+
+```
+/var/log/app/app.log {
+  daily
+  rotate 7
+  missingok
+  nocompress
+  postrotate
+    kill -HUP "$(cat /run/app.pid)"
+  endscript
+}
+```
+
+`reopen()` writes buffered records to the renamed file, then opens the configured path again. It always appends, even with `append: false`, so an extra signal cannot erase logs. If opening fails, the writer reports the error through `onError` and keeps using the current file. It does not throw. A successful reopen also restores a writer that a permanent failure disabled.
 
 ### Batch delivery
 

@@ -17,7 +17,7 @@ Full Winston compatibility is outside project scope. `ndjson-log` keeps a small 
 | `logger.log(level, ...)` or `(message, meta)` call order | No | Uses `(fields, msg)` with level methods (`logger.info(...)`). |
 | `format.splat()` (`%s`, `%d`, `%o`) interpolation | No | Use structured fields or template literals instead. |
 | Custom `logform` pipelines or `winston-transport` streams | No | Output formats are `'json'` and `'pretty'`. |
-| Built-in file rotation (`maxsize`, `maxFiles`, `winston-daily-rotate-file`) | No | Rotate externally (`logrotate` or container runtime). |
+| Built-in file rotation (`maxsize`, `maxFiles`, `winston-daily-rotate-file`) | No | Rotate externally (`logrotate` or container runtime) and call the file writer's `reopen()`. |
 | Automatic `handleExceptions` / `handleRejections` / `exitOnError` | No | Register process handlers explicitly and flush before exit. |
 
 Every `ndjson-log` example below is complete, runnable ESM code verified by [`tests/winston-migration-guide.test.mjs`](../tests/winston-migration-guide.test.mjs) on both Bun and Node.js.
@@ -385,7 +385,7 @@ This is the most common source of bugs when migrating from Winston:
 ### Transports and log rotation
 
 - There is no `winston-transport` stream class hierarchy and no built-in file rotation (`maxsize`, `maxFiles`, or `winston-daily-rotate-file`).
-- **Recommended in production:** emit NDJSON to `stdout` and let your container runtime, platform log drain, Fluent Bit, Vector, or `logrotate` handle shipping and rotation.
+- **Recommended in production:** emit NDJSON to `stdout` and let your container runtime, platform log drain, Fluent Bit, Vector, or `logrotate` handle shipping and rotation. If you log to a file, call [`reopen()`](https://github.com/polybot-platform/ndjson-log#log-rotation) on its writer after each rotation.
 - **Direct HTTP push:** use `createBatchDestination()`. Queues are bounded (`maxQueueSize`, `maxQueueBytes`), overflow drops the oldest waiting lines, oversized lines are rejected, concurrency defaults to `1` for FIFO ordering, and failed batches are not retried automatically.
 
 ### Exception and rejection handlers
