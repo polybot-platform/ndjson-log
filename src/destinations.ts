@@ -170,7 +170,7 @@ export function createFdWriter(options: FdWriterOptions): LogWriter {
           chunk.buffer.byteLength > MAX_PENDING_BYTES
             ? Buffer.from(chunk)
             : chunk
-        timer = setTimeout(flush, 2 ** retries++)
+        timer = setTimeout(drainPending, 2 ** retries++)
         return
       }
       // A short write can end in the middle of a UTF-8 code point.
@@ -187,6 +187,11 @@ export function createFdWriter(options: FdWriterOptions): LogWriter {
   }
 
   function flush(): void {
+    // A retry timer owns a stalled write. Only close may preempt it.
+    if (!pending || closed) drainPending()
+  }
+
+  function drainPending(): void {
     clearTimer()
     if (pending) send(pending)
     if (!pending && buffer) {
@@ -445,6 +450,18 @@ export function createBatchDestination(
   let drain: Promise<void> | undefined
   let resolveDrain: (() => void) | undefined
 
+  const reportDrop = (
+    reason: 'oversized' | 'overflow',
+    count: number,
+    bytes: number,
+  ): void => {
+    try {
+      onDrop?.({ reason, count, bytes })
+    } catch {
+      // A drop observer is independent of the writer and sender.
+    }
+  }
+
   const reportError = (err: unknown, batch: string[]): void => {
     try {
       onError?.(err, batch)
@@ -515,7 +532,7 @@ export function createBatchDestination(
     const line = chunk.endsWith('\n') ? chunk.slice(0, -1) : chunk
     const bytes = Buffer.byteLength(line)
     if (bytes > maxQueueBytes) {
-      onDrop?.({ reason: 'oversized', count: 1, bytes })
+      reportDrop('oversized', 1, bytes)
       return
     }
     let count = 0
@@ -535,7 +552,7 @@ export function createBatchDestination(
       timer = setTimeout(flush, flushIntervalMs)
       timer.unref?.()
     }
-    if (count) onDrop?.({ reason: 'overflow', count, bytes: droppedBytes })
+    if (count) reportDrop('overflow', count, droppedBytes)
   }
 
   const close = (): void => {

@@ -129,3 +129,25 @@ it('rejects invalid batch destination limits', () => {
     /flushIntervalMs/,
   )
 })
+
+it('isolates failing drop observers on overflow and oversized records', async () => {
+  const seen = [],
+    sent = []
+  const { writer } = createBatchDestination({
+    maxQueueSize: 1,
+    maxQueueBytes: 3,
+    send(lines) {
+      sent.push(...lines)
+    },
+    onDrop({ reason }) {
+      seen.push(reason)
+      throw Error('observer')
+    },
+  })
+  writer.write('a')
+  writer.write('b')
+  writer.write('xxxx')
+  await writer.flushAsync()
+  assert.deepEqual(seen, ['overflow', 'oversized'])
+  assert.deepEqual(sent, ['b'])
+})

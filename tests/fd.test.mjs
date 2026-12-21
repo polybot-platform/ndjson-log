@@ -134,6 +134,7 @@ it('bounds retries on a stuck fd, reports dropped bytes, then accepts fresh writ
       writer.write('é')
       const drain = writer.flushAsync()
       for (let i = 0; i < 20; i++) writer.flush()
+      assert.equal(calls, 1)
       await drain
       assert.equal(calls, 11)
       assert.deepEqual(errors, [5])
@@ -206,4 +207,35 @@ it('isolates throwing custom writers and rejected drains from healthy destinatio
   logger.close()
   assert.deepEqual(calls, ['hello', 'flush', 'flush', 'close'])
   assert.deepEqual(errors, Array(4).fill('offline'))
+})
+
+it('does not consume backoff retries when flush is called repeatedly after a short write', async () => {
+  let stalled = true,
+    calls = 0
+  const errors = [],
+    output = []
+  await simulate(
+    (chunk) => {
+      calls++
+      if (calls === 1) {
+        output.push(Buffer.from(chunk).subarray(0, 1))
+        return 1
+      }
+      if (stalled) return 0
+      output.push(Buffer.from(chunk))
+      return Buffer.byteLength(chunk)
+    },
+    async () => {
+      const writer = createFdWriter({ fd, onError: (err) => errors.push(err) })
+      writer.write('é\n')
+      for (let i = 0; i < 30; i++) writer.flush()
+      writer.write('ok\n')
+      stalled = false
+      await writer.flushAsync()
+      writer.close()
+      assert.equal(calls, 4)
+      assert.deepEqual(errors, [])
+      assert.equal(Buffer.concat(output).toString(), 'é\nok\n')
+    },
+  )
 })

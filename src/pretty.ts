@@ -88,9 +88,11 @@ export function renderPretty(
         'stack' in value &&
         typeof value.stack === 'string' &&
         ('type' in value || key === 'err' || key === 'error')
-      )
-        stacks.push(value.stack)
-      else extras[key] = value
+      ) {
+        const { stack, ...metadata } = value
+        stacks.push(stack)
+        if (Object.keys(metadata).length) extras[key] = metadata
+      } else extras[key] = value
     }
   }
   const inlinePart = inlineVal

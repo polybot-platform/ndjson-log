@@ -121,6 +121,23 @@ function parseLogArgs(
   return { fields: { value: first }, msg: second }
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  if (value === null || typeof value !== 'object' || Array.isArray(value))
+    return false
+  const prototype = Object.getPrototypeOf(value)
+  return prototype === Object.prototype || prototype === null
+}
+
+function readMixin(mixin: NonNullable<LoggerOptions['mixin']>) {
+  try {
+    const context = mixin()
+    if (isRecord(context)) return { ...context }
+  } catch {
+    // Optional context must never prevent the application record from being written.
+  }
+  return undefined
+}
+
 const warned = new WeakSet<DestinationConfig>()
 
 // Keep custom writer failures local to their destination. Formatting errors
@@ -154,7 +171,7 @@ function emitSingleJson(
   second?: string,
 ): void {
   const { fields, msg } = parseLogArgs(first, second)
-  const mixinFields = state.mixin ? state.mixin() : undefined
+  const mixinFields = state.mixin ? readMixin(state.mixin) : undefined
   const line = formatBoundJson(
     {
       level,
@@ -180,7 +197,7 @@ function emitMulti(
 ): void {
   const levelWeight = LOG_LEVEL_WEIGHTS[level]
   const { fields, msg } = parseLogArgs(first, second)
-  const mixinFields = state.mixin ? state.mixin() : undefined
+  const mixinFields = state.mixin ? readMixin(state.mixin) : undefined
 
   let record: ReturnType<typeof prepareRecord> | undefined
   let jsonLine: string | undefined
@@ -254,6 +271,8 @@ function buildLogger(state: InternalLoggerState): Logger {
     error: noop,
     fatal: noop,
     child(bindings: Record<string, unknown>): Logger {
+      if (!isRecord(bindings))
+        throw new TypeError('child bindings must be a plain object')
       const mergedBase = { ...state.base, ...snapshot(bindings, state) }
       delete mergedBase.level
       delete mergedBase.time
@@ -364,7 +383,19 @@ export function createLogger(options: LoggerOptions = {}): Logger {
     throw new RangeError('timestamp must be iso, epoch or false')
   const threshold = LOG_LEVEL_WEIGHTS[level]
   const redactor = compileRedactor(options.redact)
+  if (options.base !== undefined && !isRecord(options.base))
+    throw new TypeError('base must be a plain object')
+  if (options.mixin !== undefined && typeof options.mixin !== 'function')
+    throw new TypeError('mixin must be a function')
   const serializers = options.serializers
+  if (serializers !== undefined) {
+    if (!isRecord(serializers))
+      throw new TypeError('serializers must be a plain object')
+    for (const key of Object.keys(serializers)) {
+      if (typeof serializers[key] !== 'function')
+        throw new TypeError(`serializers.${key} must be a function`)
+    }
+  }
   const destinations =
     options.destinations && options.destinations.length > 0
       ? options.destinations

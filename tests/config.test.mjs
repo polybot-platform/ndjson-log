@@ -90,3 +90,37 @@ it('validates limits before opening files or installing exit listeners', () => {
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+it('validates structured configuration before allocating the default writer', () => {
+  const before = process.listenerCount('beforeExit')
+  for (const [option, values] of Object.entries({
+    redact: [
+      false,
+      null,
+      'token',
+      { paths: 'token' },
+      [123],
+      [''],
+      ['a..b'],
+      { paths: ['a'], censor: 42 },
+      { paths: ['a'], censor: null },
+    ],
+    mixin: [1, null, true, 'string', {}],
+    serializers: [null, [], { req: 1 }, { err: null }, true],
+    base: [null, 1, true, 'x', [], new Date(), new Error()],
+  })) {
+    for (const value of values)
+      assert.throws(
+        () => createLogger({ sync: false, [option]: value }),
+        new RegExp(option),
+      )
+  }
+  const log = createLogger({
+    base: Object.create(null),
+    redact: { paths: [], censor: '' },
+  })
+  for (const value of [null, [], 1, 'x', new Date(), undefined])
+    assert.throws(() => log.child(value), /bindings/)
+  log.close()
+  assert.equal(process.listenerCount('beforeExit'), before)
+})

@@ -28,20 +28,25 @@ export interface CompiledRedactor {
 export function compileRedactor(
   config?: RedactConfig,
 ): CompiledRedactor | undefined {
-  if (!config) return undefined
-  let rawPaths: readonly string[]
-  let censor = '[REDACTED]'
-  if (Array.isArray(config)) {
-    rawPaths = config
-  } else {
-    const obj = config as { paths: readonly string[]; censor?: string }
-    rawPaths = obj.paths
-    censor = obj.censor ?? '[REDACTED]'
+  if (config === undefined) return undefined
+  const spec = Array.isArray(config)
+    ? { paths: config, censor: undefined }
+    : (config as { paths: readonly string[]; censor?: string })
+  if (!spec || !Array.isArray(spec.paths))
+    throw new TypeError(
+      'redact must be a path array or an object with a paths array',
+    )
+  const { censor = '[REDACTED]' } = spec
+  if (typeof censor !== 'string')
+    throw new TypeError('redact.censor must be a string')
+  const paths: string[][] = []
+  for (const path of spec.paths) {
+    if (typeof path !== 'string' || path.split('.').includes(''))
+      throw new TypeError(
+        'redact paths must be non-empty dot-separated strings',
+      )
+    paths.push(path.split('.'))
   }
-
-  const paths = rawPaths
-    .map((p) => p.split('.').filter((seg) => seg.length > 0))
-    .filter((segments) => segments.length > 0)
 
   if (paths.length === 0) return undefined
   return { censor, paths }

@@ -156,7 +156,10 @@ function applySerializers(obj: Fields, serializers: Serializers): Fields {
   return clone ?? obj
 }
 
-function stringifyFields(obj: Fields, errors = false): string | undefined {
+function stringifyFields(
+  obj: Fields | Error,
+  errors = false,
+): string | undefined {
   try {
     if (errors)
       return JSON.stringify(obj, (_key, value) =>
@@ -197,8 +200,8 @@ function errorMessage(fields: Record<string, unknown>): string | undefined {
     : undefined
 }
 
-export function fieldsFragment(fields: Record<string, unknown>): string {
-  const raw = stringifyFields(fields)
+export function fieldsFragment(fields: Fields | Error, errors = false): string {
+  const raw = stringifyFields(fields, errors)
   if (raw === '{}' || raw === undefined) return ''
   if (raw[0] !== '{') return `"value":${raw},`
   return `${raw.slice(1, -1)},`
@@ -210,34 +213,6 @@ export function fieldsFragment(fields: Record<string, unknown>): string {
 interface SerializeFieldsOptions {
   redactor?: CompiledRedactor
   serializers?: Serializers
-}
-
-/**
- * Serializes a structured fields object or Error into a JSON key/value fragment
- * ending with a trailing comma (or `''` when empty).
- *
- * When neither `redactor` nor `serializers` are configured and there is no
- * top-level `Error`, the object goes straight to the runtime's native
- * `JSON.stringify` with no replacer callback.
- *
- * @param obj - Structured log fields or an `Error`.
- * @param options - Optional redaction and custom serializers.
- * @returns JSON fragment with trailing comma, or `''`.
- */
-function serializeFieldsFragment(
-  obj: Record<string, unknown> | Error,
-  options?: SerializeFieldsOptions,
-): string {
-  if (
-    !options?.redactor &&
-    !options?.serializers &&
-    !(obj instanceof Error) &&
-    !(read(obj, 'err') instanceof Error) &&
-    !(read(obj, 'error') instanceof Error)
-  ) {
-    return fieldsFragment(obj)
-  }
-  return fieldsFragment(snapshot(obj, options))
 }
 
 /**
@@ -340,8 +315,8 @@ export function formatBoundJson(
     disjoint(fields, keys, mixinFields)
   ) {
     let fragment = params.baseFragment
-    if (mixinFields) fragment += serializeFieldsFragment(mixinFields)
-    if (fields) fragment += serializeFieldsFragment(fields)
+    if (mixinFields) fragment += fieldsFragment(mixinFields, true)
+    if (fields) fragment += fieldsFragment(fields, true)
     return renderJson(level, timestamp, fragment, params.msg)
   }
   const record = prepareRecord(base, params)
