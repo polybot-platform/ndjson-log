@@ -24,6 +24,7 @@ import {
   type Serializers,
   snapshot,
   type TimestampOption,
+  UNREADABLE,
 } from './serialize.js'
 
 /**
@@ -31,7 +32,9 @@ import {
  */
 export type LogFn = {
   (msg: string): void
-  (obj: unknown, msg?: string): void
+  (obj: unknown): void
+  /** A string first argument is the message, so a second one is rejected. */
+  <T>(obj: T extends string ? never : T, msg: string | undefined): void
 }
 
 /**
@@ -76,7 +79,7 @@ export interface Logger {
   fatal: LogFn
   /** Returns a derived logger inheriting destinations/mixin/redact/serializers with extra static bindings. */
   child(bindings: Record<string, unknown>): Logger
-  /** Returns whether `level` is enabled for this logger. */
+  /** Returns whether a `level` record would reach at least one destination. */
   isLevelEnabled(level: LogLevel): boolean
   /** Synchronously flushes all destinations (triggers immediate dispatch for batch destinations). */
   flush(): void
@@ -97,8 +100,7 @@ interface InternalLoggerState {
   mixin?: () => Record<string, unknown> | undefined
   redactor?: CompiledRedactor
   serializers?: Serializers
-  destinations: DestinationConfig[]
-  destWeights: number[]
+  routes: Record<LogLevel, Route>
   lifetime: { closed: boolean; writers: DestinationConfig[] }
   childClosed?: boolean
   isChild: boolean
@@ -108,22 +110,26 @@ const noop: LogFn = (): void => {
   // Intentionally empty for filtered log levels.
 }
 
-function parseLogArgs(
-  first: unknown,
-  second?: string,
-): { fields?: Record<string, unknown> | Error; msg?: string } {
-  if (typeof first === 'string') {
-    return { msg: first }
+/** Destinations accepting one level, resolved once and shared by children. */
+interface Route {
+  targets: DestinationConfig[]
+  jsonOnly: boolean
+}
+
+function toFields(first: unknown): Record<string, unknown> | Error {
+  try {
+    if (
+      first !== null &&
+      typeof first === 'object' &&
+      !Array.isArray(first) &&
+      !(first instanceof Date)
+    )
+      return first as Record<string, unknown> | Error
+  } catch {
+    // Revoked or hostile Proxies can throw while being inspected.
+    return { value: UNREADABLE }
   }
-  if (
-    first !== null &&
-    typeof first === 'object' &&
-    !Array.isArray(first) &&
-    !(first instanceof Date)
-  ) {
-    return { fields: first as Record<string, unknown> | Error, msg: second }
-  }
-  return { fields: { value: first }, msg: second }
+  return { value: first }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -169,64 +175,43 @@ function writeLine(dest: DestinationConfig, line: string): void {
   }
 }
 
-function emitSingleJson(
+function emitJson(
   state: InternalLoggerState,
+  targets: DestinationConfig[],
   level: LogLevel,
   first: unknown,
   second?: string,
 ): void {
-  if (typeof first === 'string') {
-    if (!state.mixin && !state.hasBaseMsg) {
-      writeLine(
-        state.destinations[0],
-        renderJson(level, state.timestamp, state.baseFragment, first),
-      )
-      return
-    }
+  let line: string
+  if (typeof first === 'string' && !state.mixin && !state.hasBaseMsg) {
+    line = renderJson(level, state.timestamp, state.baseFragment, first)
+  } else {
     const mixinFields = state.mixin ? readMixin(state.mixin) : undefined
-    writeLine(
-      state.destinations[0],
-      formatBoundJson(state, level, mixinFields, undefined, first),
-    )
-    return
+    line =
+      typeof first === 'string'
+        ? formatBoundJson(state, level, mixinFields, undefined, first)
+        : formatBoundJson(state, level, mixinFields, toFields(first), second)
   }
-  const mixinFields = state.mixin ? readMixin(state.mixin) : undefined
-  const fields =
-    first !== null &&
-    typeof first === 'object' &&
-    !Array.isArray(first) &&
-    !(first instanceof Date)
-      ? (first as Record<string, unknown> | Error)
-      : { value: first }
-  writeLine(
-    state.destinations[0],
-    formatBoundJson(state, level, mixinFields, fields, second),
-  )
+  for (let i = 0; i < targets.length; i++) writeLine(targets[i], line)
 }
 
-function emitMulti(
+function emitMixed(
   state: InternalLoggerState,
+  targets: DestinationConfig[],
   level: LogLevel,
   first: unknown,
   second?: string,
 ): void {
-  const levelWeight = LOG_LEVEL_WEIGHTS[level]
-  const { fields, msg } = parseLogArgs(first, second)
-  const mixinFields = state.mixin ? readMixin(state.mixin) : undefined
-
-  let record: ReturnType<typeof prepareRecord> | undefined
+  const isMessage = typeof first === 'string'
+  const record = prepareRecord(state.base, {
+    mixinFields: state.mixin ? readMixin(state.mixin) : undefined,
+    fields: isMessage ? undefined : toFields(first),
+    msg: isMessage ? first : second,
+    redactor: state.redactor,
+    serializers: state.serializers,
+  })
   let jsonLine: string | undefined
-  const { destinations, destWeights } = state
-  for (let i = 0; i < destinations.length; i++) {
-    if (levelWeight < destWeights[i]) continue
-    const dest = destinations[i]
-    record ??= prepareRecord(state.base, {
-      mixinFields,
-      fields,
-      msg,
-      redactor: state.redactor,
-      serializers: state.serializers,
-    })
+  for (const dest of targets) {
     if (dest.kind === 'json') {
       jsonLine ??= renderJson(
         level,
@@ -247,23 +232,21 @@ function messageText(value: unknown): string {
   try {
     return String(value)
   } catch {
-    return '[Unserializable]'
+    return UNREADABLE
   }
 }
 
-function buildLevelMethod(
-  state: InternalLoggerState,
-  level: LogLevel,
-  useSingleJsonFastPath: boolean,
-): LogFn {
-  if (LOG_LEVEL_WEIGHTS[level] < state.threshold) {
+function buildLevelMethod(state: InternalLoggerState, level: LogLevel): LogFn {
+  const { targets, jsonOnly } = state.routes[level]
+  if (LOG_LEVEL_WEIGHTS[level] < state.threshold || targets.length === 0) {
     return noop
   }
-  const emit = useSingleJsonFastPath ? emitSingleJson : emitMulti
+  const emit = jsonOnly ? emitJson : emitMixed
   return (first: unknown, second?: string) => {
     if (!state.lifetime.closed && !state.childClosed)
       emit(
         state,
+        targets,
         level,
         first,
         second == null || typeof second === 'string'
@@ -276,13 +259,8 @@ function buildLevelMethod(
 function buildLogger(state: InternalLoggerState): Logger {
   const writers = state.lifetime.writers
   const bindMethods = (target: Logger): void => {
-    const singleJsonFastPath =
-      state.destinations.length === 1 &&
-      state.destinations[0].kind === 'json' &&
-      state.destWeights[0] <= state.threshold
-
     for (const lvl of LOG_LEVELS) {
-      target[lvl] = buildLevelMethod(state, lvl, singleJsonFastPath)
+      target[lvl] = buildLevelMethod(state, lvl)
     }
   }
 
@@ -322,15 +300,15 @@ function buildLogger(state: InternalLoggerState): Logger {
         mixin: state.mixin,
         redactor: state.redactor,
         serializers: state.serializers,
-        destinations: state.destinations,
-        destWeights: state.destWeights,
+        routes: state.routes,
       })
     },
     isLevelEnabled(targetLevel: LogLevel): boolean {
       return (
         !state.lifetime.closed &&
         !state.childClosed &&
-        LOG_LEVEL_WEIGHTS[targetLevel] >= state.threshold
+        LOG_LEVEL_WEIGHTS[targetLevel] >= state.threshold &&
+        state.routes[targetLevel]?.targets.length > 0
       )
     },
     flush(): void {
@@ -446,6 +424,16 @@ export function createLogger(options: LoggerOptions = {}): Logger {
     validateLevel(dest.minLevel, 'minLevel')
     return LOG_LEVEL_WEIGHTS[dest.minLevel]
   })
+  const routes = {} as Record<LogLevel, Route>
+  for (const lvl of LOG_LEVELS) {
+    const targets = destinations.filter(
+      (_, i) => LOG_LEVEL_WEIGHTS[lvl] >= destWeights[i],
+    )
+    routes[lvl] = {
+      targets,
+      jsonOnly: targets.every((dest) => dest.kind === 'json'),
+    }
+  }
 
   const base = options.base
     ? snapshot(options.base, { redactor, serializers })
@@ -471,8 +459,7 @@ export function createLogger(options: LoggerOptions = {}): Logger {
     mixin: options.mixin,
     redactor,
     serializers,
-    destinations,
-    destWeights,
+    routes,
   })
 }
 

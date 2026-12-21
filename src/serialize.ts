@@ -37,12 +37,12 @@ function getIsoTimestamp(): string {
   return lastIsoString
 }
 
-const UNREADABLE = '[Unserializable]'
+export const UNREADABLE = '[Unserializable]'
 const MAX_DEPTH = 64
 const MAX_ENTRIES = 10_000
 type Traversal = { ancestors: object[]; remaining: number; fallback: boolean }
 
-function read(source: object, key: string): unknown {
+function read(source: object, key: string | number): unknown {
   try {
     return (source as Fields)[key]
   } catch {
@@ -110,8 +110,14 @@ function normalize(value: unknown, key: string, walk: Traversal): unknown {
             result.push('[Truncated]')
             break
           }
-          const index = String(i)
-          result.push(normalize(read(value, index), index, walk) ?? null)
+          const item = read(value, i)
+          result.push(
+            typeof item === 'string' ||
+              typeof item === 'boolean' ||
+              (typeof item === 'number' && Number.isFinite(item))
+              ? item
+              : (normalize(item, String(i), walk) ?? null),
+          )
         }
         return result
       }
@@ -120,7 +126,9 @@ function normalize(value: unknown, key: string, walk: Traversal): unknown {
         walk.fallback = true
         const name = read(value, 'name')
         out.type = typeof name === 'string' && name ? name : 'Error'
-        for (const prop of ['message', 'stack', 'cause']) {
+        // AggregateError keeps its inner errors in a non-enumerable property.
+        for (const prop of ['message', 'stack', 'cause', 'errors']) {
+          if (prop === 'errors' && !Object.hasOwn(value, prop)) continue
           const item = normalize(read(value, prop), prop, walk)
           if (item !== undefined) out[prop] = item
         }
@@ -132,7 +140,8 @@ function normalize(value: unknown, key: string, walk: Traversal): unknown {
           (prop === 'type' ||
             prop === 'message' ||
             prop === 'stack' ||
-            prop === 'cause')
+            prop === 'cause' ||
+            prop === 'errors')
         )
           continue
         const limit = --walk.remaining < 0 && walk.fallback
@@ -275,8 +284,14 @@ export function snapshot(
   options?: SerializeFieldsOptions,
 ): Fields {
   let fields = obj instanceof Error ? { err: obj } : obj
-  if (options?.serializers)
-    fields = applySerializers(fields, options.serializers)
+  if (options?.serializers) {
+    try {
+      fields = applySerializers(fields, options.serializers)
+    } catch {
+      // A hostile Proxy blocked inspection. Its raw fields must not be logged.
+      return { value: UNREADABLE }
+    }
+  }
   try {
     if (
       Object.getPrototypeOf(fields) === Object.prototype &&

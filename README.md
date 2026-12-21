@@ -95,7 +95,7 @@ The following implementation details were removed from the package entry point b
 
 | Former exports | Migration |
 |---|---|
-| `LOG_LEVELS`, `LOG_LEVEL_WEIGHTS` | Use `LogLevel` or `LogLevelWithSilent` for typing and `logger.isLevelEnabled(level)` for the logger threshold. Keep an application-owned list if you need to enumerate levels. |
+| `LOG_LEVELS`, `LOG_LEVEL_WEIGHTS` | Use `LogLevel` or `LogLevelWithSilent` for typing and `logger.isLevelEnabled(level)` to check whether a record would be written. Keep an application-owned list if you need to enumerate levels. |
 | `LEVEL_JSON_PREFIX`, `LEVEL_JSON_EPOCH_PREFIX`, `LEVEL_JSON_NO_TIME_PREFIX`, `getIsoTimestamp` | Set `timestamp` to `'iso'`, `'epoch'` or `false`. For a standalone UTC timestamp use `new Date().toISOString()`. |
 | `formatJsonLine`, `FormatJsonLineParams`, `serializeBindings`, `serializeFieldsFragment`, `SerializeFieldsOptions` | Use `base`, `child()` and per-call fields. Capture complete lines as above. Partial JSON fragments have no public equivalent. |
 | `formatPrettyLine`, `FormatPrettyLineParams` | Pass the writer to `createPrettyDestination({ writer, colorize: false })` and use `PrettyOptions` for formatting. |
@@ -110,7 +110,7 @@ Supported levels: `'trace' | 'debug' | 'info' | 'warn' | 'error' | 'fatal' | 'si
 
 Invalid levels, including destination thresholds and runtime changes, throw before taking effect. Buffer thresholds, batch sizes, queue limits and concurrency must be positive safe integers. Timer intervals accept whole milliseconds from 1 through 2,147,483,647.
 
-Disabled levels are bound to a shared no-op function, and you can change the level at runtime:
+Levels below the logger threshold, or that no destination accepts, are bound to a shared no-op function. You can change the logger level at runtime:
 
 ```ts
 logger.level = 'debug'
@@ -180,7 +180,7 @@ const logger = createLogger({
 
 ### Serialization failures
 
-Throwing field getters, serializers and `toJSON()` methods produce `[Unserializable]` without logging exception text. The logger converts bigints to strings, invalid dates to `null`, and ancestor cycles to `[Circular]`. Shared siblings remain separate values. Errors retain their messages, stacks, causes and enumerable custom fields at any key. Pretty output prints stacks separately and keeps error metadata.
+Throwing field getters, serializers and `toJSON()` methods produce `[Unserializable]` without logging exception text. The logger converts bigints to strings, invalid dates to `null`, and ancestor cycles to `[Circular]`. Shared siblings remain separate values. Errors retain their messages, stacks, causes, `AggregateError` inner errors and enumerable custom fields at any key. Pretty output prints stacks separately and keeps error metadata.
 
 Traversal stops at 64 levels (`[MaxDepth]`) for all records. When traversal encounters an error object, bigint or cycle, it also limits nested expansion to 10,000 entries (`[Truncated]`). Ordinary JSON records have no entry limit.
 

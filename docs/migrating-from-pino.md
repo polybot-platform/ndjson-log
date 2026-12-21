@@ -314,7 +314,7 @@ For production JSON mirroring to both stdout and a file, replace `createPrettyDe
 - `ndjson-log` supports two call shapes:
   - `logger.info('message')`
   - `logger.info(fields, 'message')` (or `logger.info(fields)` / `logger.error(err)`)
-- Extra positional arguments after the second argument are ignored.
+- Extra positional arguments after the second argument are ignored. After a string first argument, a second one is also ignored, and TypeScript rejects the call.
 - Passing a non-record as the first argument (arrays, `Date`, numbers, booleans, `bigint`, or `null`) wraps it under `{ value }`. Objects whose `toJSON()` returns an array or scalar also land under `value`.
 - `level` and `time` are always controlled by the logger (even with `timestamp: false`). An explicit `msg` argument takes precedence over a direct error's prepared `err.message`, which takes precedence over a string `msg` field in the object.
 - Precedence is fixed as: root bindings < outer child < inner child < `mixin` < call fields. Duplicate top-level keys are never emitted in JSON output, and JSON and pretty destinations share the exact same resolved record.

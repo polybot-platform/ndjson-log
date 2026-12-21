@@ -67,5 +67,17 @@ const options: LoggerOptions = {
 const log: Logger = createLogger(options)
 const info: LogFn = log.child({ key: 'value' }).info
 if (log.isLevelEnabled(level)) info({ id: 42 }, 'ok')
+const caught: unknown = new Error('synthetic')
+log.error(caught)
+log.error(caught, 'Failed')
+log.error({ id: 42 }, undefined)
+log.info([1, 2], 'List')
+const unreachable = () => {
+  // @ts-expect-error The first string is the message, so the second is lost.
+  log.info('Started', 'ignored')
+  // @ts-expect-error Pass { err } or the error first instead.
+  log.error('Failed', new Error('ignored'))
+}
+void unreachable
 await log.flushAsync({ timeoutMs: 1000 })
 log.close()
