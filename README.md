@@ -348,6 +348,8 @@ Run `npm run test:package` with Node, npm and Bun installed to pack and install 
 
 The generated serialization tests run 128 bounded cases per runtime. Set `NDJSON_TEST_SEED` to the integer printed in the test name to replay a run, or change it to explore different inputs.
 
+See the [contributing guide](https://github.com/polybot-platform/ndjson-log/blob/main/CONTRIBUTING.md) before opening a pull request. Report vulnerabilities privately, as described in the [security policy](https://github.com/polybot-platform/ndjson-log/blob/main/SECURITY.md).
+
 ## License
 
 MIT
