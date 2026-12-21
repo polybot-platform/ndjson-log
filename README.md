@@ -1,6 +1,6 @@
 # ndjson-log
 
-A structured logger for **Bun** and **Node.js 20+**. Write newline-delimited JSON to stdout or files, print readable development logs, or send batches to a collector.
+A structured logger for **Bun** and **Node.js**. Write newline-delimited JSON to stdout or files, print readable development logs, or send batches to a collector.
 
 ## Why ndjson-log?
 
@@ -251,7 +251,9 @@ For a real collector, replace the URL and `mockFetch` with your endpoint and `fe
 
 ## Tested runtimes
 
-CI runs the test suite on Linux with Node.js 20, 22, 24 and Bun, and on macOS and Windows with Node.js 24 and Bun. Windows skips the POSIX SIGTERM test because that signal terminates the process there without invoking the handler. Natural and explicit shutdown tests run on all three platforms.
+For production, choose a [maintained Node.js LTS release](https://github.com/nodejs/Release#release-schedule). The package declares `node >=20`. Node.js 20 reached end of life on April 30, 2026. CI retains a legacy compatibility check for that minimum.
+
+CI runs the suite on Linux with Node.js 22, 24, 26 and Bun, and on macOS and Windows with Node.js 24 and Bun. Windows skips the POSIX SIGTERM test because that signal terminates the process there without invoking the handler. Natural and explicit shutdown tests run on all three platforms.
 
 The Linux package check compiles an ESM consumer with `bun build --compile`, removes its installed dependencies, then verifies buffered JSON and pretty output from the executable. Deno compatibility is unverified.
 
