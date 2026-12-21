@@ -207,6 +207,8 @@ const logger = createLogger({
 })
 ```
 
+Pretty output escapes control characters in messages and fields, so logged text cannot fake a log line or change terminal colors. A line break in a message appears as `\n`, and color codes in a message are shown instead of applied. Tabs are kept. Stack traces keep their line breaks, with each line indented.
+
 ## Delivery and graceful shutdown
 
 Delivery is **best effort**. Each destination handles its own failures. A successful `flushAsync()` means the drain finished, even if a writer dropped data or a sender rejected a batch. Use the callbacks below to track losses.

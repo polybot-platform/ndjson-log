@@ -263,7 +263,7 @@ it('keeps non-string messages valid, single-line and identical across sinks', ()
         id: 1,
         msg: expected,
       })
-      if (multi) assert.ok(pretty[0].includes(expected))
+      if (multi) assert.ok(pretty[0].includes(expected.replace('\n', '\\n')))
     }
   }
   const { log, json } = capture()

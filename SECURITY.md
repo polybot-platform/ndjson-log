@@ -24,13 +24,13 @@ Examples of what we treat as a vulnerability:
 
 - a value matching a configured `redact` path that reaches any destination
 - input that breaks a JSON record into several lines, or forges a record or a protected field
+- input that forges a line in pretty output, or sends control sequences to the terminal
 - logged data that crashes the application, hangs it, or makes memory grow past the documented limits
 
 These are documented behavior, so a regular issue is fine:
 
 - secrets in message text, error messages or stack traces that no `redact` path covers
 - records lost during overload, failed sends or a forced exit
-- control characters or line breaks in **pretty** output, which is meant for people reading a terminal. Use JSON output for untrusted data and log processing.
 
 If you are not sure, report it privately.
 
