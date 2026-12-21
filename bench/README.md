@@ -1,0 +1,49 @@
+# Reproducing the logger benchmarks
+
+Use a clean checkout, Node 20 or later, npm, and Bun on PATH. The published runs used Linux x64, Node 24.12.0, Bun 1.5.0 and npm 11.19.0. Allow loopback networking, child processes and at least 200 MiB of temporary space. Run one suite at a time on an idle machine. Disk speed, pipe capacity, scheduling and runtime versions affect the measurements.
+
+From the repository root, run
+
+```sh
+bun install --frozen-lockfile
+cd bench
+bun install --frozen-lockfile --ignore-scripts
+cd ..
+npm run bench:prepare
+node bench/run.mjs
+node bench/latency.mjs
+```
+
+Preparation builds the project, packs the npm artifact and installs it offline under `bench/fixture/node_modules`. Repeat it after source changes. Both runtimes load `ndjson-log` through the package export. Pino 10.4.0 and pino-pretty 13.2.0 are installed only in the benchmark project. Scripts overwrite the JSON files under [results](results/).
+
+## Throughput and startup
+
+[Node results](results/node.json) and [Bun results](results/bun.json) contain the environment, versions, individual samples and median throughput. Each runtime, logger and workload gets a fresh process. Two warmup rounds precede five measured rounds of 10,000 records each. Each round opens a fresh temporary file. Throughput is records divided by median elapsed seconds.
+
+- All JSON workloads use ISO timestamps, string severity, environment and PID. The synthetic inputs are in [throughput.mjs](fixture/throughput.mjs). Child bindings and AsyncLocalStorage exercise request context. The error case reuses one Error per process. Libraries can differ in their representation of errors.
+- Sync and buffered modes are separate. Both buffered configurations use a 4,096 threshold with ASCII requests. Pino uses asynchronous writes. ndjson-log groups synchronous writes.
+- The pretty case uses single-line in-process formatting, no colors, and omits PID and environment. Pino passes serialized lines to pino-pretty's prettyFactory. The two text layouts differ.
+- Timings exclude setup and validation. They include emission and final drain through file sync and close. Pino ends its destination and waits for close. The ndjson-log harness awaits flushAsync, explicitly calls fsync and closes the writer. Emission and drain times are also recorded separately. Every output file is checked for record count, final newline, and expected content.
+- Startup measures a fresh process through import, creation, one structured write, drain, reporting and exit, including process overhead. Memory is sampled after draining, in bytes, without forcing GC. RSS and heap are snapshots, not peak usage.
+- Bundle size counts minified Bun output bytes for a minimal logger entry point. It excludes the runtime and external transports. Both result files include the same Bun build measurement.
+
+## Latency under overload
+
+[Latency results](results/latency.json) contain three fresh processes per runtime and scenario. The HTTP server and four concurrent fetch clients share one event loop. After 20 warmup requests without logging, each trial issues 8,000 measured requests with four logging calls per request and a 1 KiB string field. The disabled baseline makes the same calls at the silent level.
+
+The slow stdout reader waits 8 ms after each chunk. Chunk sizes depend on the OS. The delayed collector waits 10 ms per batch, with one send in flight, 64 records per batch and 512 waiting slots. Both deliberately overload the destination. These measurements describe the specific workload and drop policy, not general delivery rates.
+
+The request timer includes reading the response. Event-loop delay measures excess time between 2 ms timer callbacks during the load. Percentiles use nearest rank. The sample count is included for interpreting tail estimates. RSS and heap are captured after requests and before draining. Drain time measures the logger wait and close, excluding any bytes still in the reader's pipe. The parent validates increasing record IDs, counts stdout losses against emitted records and checks for a drop notification. Batch drops come from onDrop. Writer errors include overflow notifications. Each request has a 5 s deadline, drains have an 8 s deadline and the parent terminates a trial after 20 s.
+
+### Recorded overload results
+
+Medians across three trials per row on the same Linux host as the throughput runs. Each enabled trial attempted 32,000 records. All requests succeeded and no batch send failed. Faster completion of the HTTP load gives the slow collector less time to catch up, so compare latency together with delivered counts.
+
+| Runtime | Scenario | Request p95 / p99 (ms) | Loop delay p95 / p99 (ms) | Received | Dropped | Drain (ms) | RSS (MiB) |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Bun | disabled | 0.13 / 0.19 | 0.09 / 0.77 | 0 | 0 | 0.3 | 63.6 |
+| Bun | stdout | 0.16 / 0.42 | 0.38 / 3.16 | 5,310 | 26,690 | 522.3 | 79.4 |
+| Bun | batch | 0.26 / 0.52 | 0.39 / 1.02 | 2,432 | 29,568 | 82.9 | 74.5 |
+| Node | disabled | 1.01 / 2.32 | 0.38 / 3.06 | 0 | 0 | 0.2 | 247.8 |
+| Node | stdout | 1.18 / 2.87 | 0.39 / 4.01 | 14,251 | 17,749 | 510.9 | 263.0 |
+| Node | batch | 1.18 / 2.49 | 0.33 / 3.10 | 9,216 | 22,784 | 89.0 | 249.2 |

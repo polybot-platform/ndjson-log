@@ -1,0 +1,9 @@
+{
+  "name": "ndjson-log-bench",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "pino": "10.4.0",
+    "pino-pretty": "13.2.0"
+  }
+}

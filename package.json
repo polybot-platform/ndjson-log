@@ -58,6 +58,7 @@
     "test:node": "bun run build && node --test",
     "test": "bun run build && bun test tests/ && node --test",
     "verify": "bun run lint && bun run type-check && bun run test",
-    "test:package": "npm run build && node scripts/check-package.mjs"
+    "test:package": "npm run build && node scripts/check-package.mjs",
+    "bench:prepare": "npm run build && node bench/prepare.mjs"
   }
 }

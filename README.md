@@ -6,11 +6,9 @@ Built as a lightweight, compiled-binary-friendly alternative to Pino + `pino-pre
 
 ## Why ndjson-log?
 
-- **Zero dependencies** (vs. 12 runtime + 14 dev packages for Pino + `pino-pretty`).
-- **No worker threads.** Pretty-printing runs in-process, and shipping to HTTP collectors uses a bounded async batch queue on the event loop. Works cleanly with `bun build --compile`.
-- **2x–16x faster** than Pino (configured with ISO timestamps and string level labels) on both Bun and Node.js.
-- **Tiny footprint:** ~6.5 KB minified with 0 dependencies.
-- **Runtime-agnostic:** runs identically on Bun, Node.js >= 20, and Deno using only standard JavaScript, `node:fs`, and `node:path`.
+- **Zero runtime dependencies.** JSON, pretty printing and batching are included.
+- **No worker threads.** Pretty printing runs in-process. HTTP senders use a bounded queue.
+- **Tested with Bun and Node.js.** CI also checks a compiled Bun executable.
 
 ## Installation
 
@@ -41,45 +39,19 @@ Strings are messages. Pass a record to add top-level fields, or an `Error` to po
 
 ## Benchmarks
 
-All benchmarks compare `ndjson-log` against `pino` 10.4 (+ `pino-pretty` 13.2) configured identically with ISO timestamps (`isoTime`), string level labels (`{ level: label }`), and `base: { env, pid }`, writing to `/dev/null`.
+Median records per second for the packed package and Pino 10.4.0 on Linux x64, Intel Core Ultra 5 125H. Each sample writes 10,000 records to a temporary file with ISO timestamps, string severity, environment and PID. Timings include the final drain, file sync and close. The table shows five measured rounds after two warmups.
 
-### Bun 1.5.0
+| Workload | Bun 1.5.0 ndjson-log | Bun Pino | Node 24.12.0 ndjson-log | Node Pino |
+|---|---:|---:|---:|---:|
+| Structured request, sync | 641,112 | 330,153 | 463,774 | 282,630 |
+| Structured request, buffered | 847,063 | 296,746 | 635,975 | 201,830 |
+| Request with mixin, sync | 537,707 | 289,069 | 374,132 | 251,486 |
+| Error, sync | 305,171 | 240,900 | 189,990 | 165,003 |
+| Pretty, sync | 340,866 | 133,844 | 225,018 | 78,164 |
 
-| Benchmark | `pino` (ops/s) | `ndjson-log` (ops/s) | Speedup |
-|---|---:|---:|---:|
-| `simple-string (sync)` | 1,320,050 | **2,748,948** | **2.08x** |
-| `structured-request (sync)` | 758,852 | **2,005,015** | **2.64x** |
-| `structured+mixin (sync)` | 575,578 | **1,510,389** | **2.62x** |
-| `error-serialization (sync)` | 301,124 | **697,273** | **2.32x** |
-| `simple-string (buffered 4KB)` | 734,283 | **6,215,280** | **8.46x** |
-| `structured-req (buffered 4KB)` | 479,978 | **3,344,765** | **6.97x** |
-| `filtered-noop (debug @ info)` | 4.27B | 4.25B | 0.99x |
-| `child-logger (sync)` | 660,437 | **1,685,064** | **2.55x** |
-| `multistream (sync, 2 fds)` | 457,146 | **1,313,085** | **2.87x** |
-| `dev-pretty (with flush)` | 59,162 | **975,173** | **16.48x** |
+Buffered ndjson-log batches synchronous writes. Pino uses asynchronous writes. Pretty output uses pino-pretty 13.2.0 in-process for the comparison. Results vary with workload and storage. Under sustained overload, bounded queues can drop records.
 
-**Memory (isolated child processes, Bun 1.5.0):**
-- Cold JSON: **20.58 MB RSS / 1.10 MB heap** vs. 28.67 MB / 2.27 MB (-28% RSS)
-- Cold pretty: **22.45 MB RSS / 1.13 MB heap** vs. 44.18 MB / 2.18 MB (-49% RSS)
-- 100k buffered logs: **44.62 MB RSS / 0.66 MB heap** vs. 116.82 MB / 19.42 MB (-62% RSS, -97% heap)
-
-**Cold startup (`hyperfine --warmup 3 --runs 15`, Bun 1.5.0):**
-- JSON: **11.1 ms** vs. 39.0 ms (**3.51x faster**)
-- Pretty: **13.1 ms** vs. 69.7 ms (**5.32x faster**)
-
-### Node.js 24.12.0
-
-| Benchmark | `pino` (ops/s) | Hot-path core (ops/s) | Speedup |
-|---|---:|---:|---:|
-| `simple-string (sync)` | 604,208 | **1,790,754** | **2.96x** |
-| `structured-request (sync)` | 440,395 | **1,204,687** | **2.74x** |
-| `simple-string (buffered 4KB)` | 382,218 | **5,003,335** | **13.09x** |
-| `structured-req (buffered 4KB)` | 320,003 | **2,156,353** | **6.74x** |
-
-### Bundle Size (`bun build --target=bun --minify`)
-
-- `pino` (+ `pino-pretty` dev): **63.55 KB** (12 runtime + 14 dev packages)
-- `ndjson-log`: **6.53 KB** (**0** dependencies)
+See the [benchmark guide](https://github.com/polybot-platform/ndjson-log/tree/main/bench) for reproduction steps, individual samples, startup, memory, bundle size and latency under backpressure.
 
 ## Features & API
 
