@@ -155,6 +155,12 @@ const logger = createLogger({
 })
 ```
 
+### Serialization failures
+
+Throwing field getters and custom serializers produce `[Unserializable]` without logging exception text. If native JSON encoding fails, the fallback converts bigints to strings, invalid dates to `null`, and ancestor cycles to `[Circular]`. Shared siblings remain separate values. The fallback hides objects with custom `toJSON` methods to avoid revealing their backing fields.
+
+Fallback traversal stops at 64 levels (`[MaxDepth]`) or 10,000 entries (`[Truncated]`). These limits apply to the fallback and error traversal. They do not cap the size of ordinary JSON records.
+
 ### Dev Pretty Output & File Mirroring
 
 ```ts

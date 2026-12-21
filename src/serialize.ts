@@ -37,160 +37,149 @@ export function getIsoTimestamp(): string {
   return lastIsoString
 }
 
-/**
- * Extracts enumerable own properties from an Error instance into a target record.
- */
-function copyErrorEnumerableProps(
-  err: Error,
-  target: Record<string, unknown>,
-  seen: WeakSet<object>,
-): void {
-  const record = err as unknown as Record<string, unknown>
-  for (const key of Object.keys(record)) {
-    if (
-      key === 'type' ||
-      key === 'message' ||
-      key === 'stack' ||
-      key === 'cause'
-    ) {
-      continue
-    }
-    const sanitized = serializeValueSafe(record[key], seen)
-    if (sanitized !== undefined) {
-      target[key] = sanitized
-    }
+const UNREADABLE = '[Unserializable]'
+const MAX_DEPTH = 64
+const MAX_ENTRIES = 10_000
+type Traversal = { seen: WeakSet<object>; remaining: number }
+
+function read(source: object, key: string): unknown {
+  try {
+    return Reflect.get(source, key)
+  } catch {
+    return UNREADABLE
   }
 }
 
-/**
- * Serializes an Error instance (including `cause` and enumerable properties such
- * as `code` or `statusCode`) into a JSON-safe plain object.
- *
- * @param err - Error instance to serialize.
- * @param seen - Cycle-tracking set shared across recursive serialization.
- * @returns A plain object describing the error.
- */
+/** Track ancestors only. Shared values in sibling branches are independent. */
+function sanitize(
+  value: unknown,
+  traversal: Traversal,
+  depth: number,
+): unknown {
+  if (value == null) return value
+  if (typeof value === 'bigint') return String(value)
+  if (typeof value === 'function' || typeof value === 'symbol') return undefined
+  if (typeof value !== 'object') return value
+  if (depth >= MAX_DEPTH) return '[MaxDepth]'
+  const { seen } = traversal
+  if (seen.has(value))
+    return value instanceof Error
+      ? { type: 'Error', message: '[Circular]' }
+      : '[Circular]'
+  seen.add(value)
+  try {
+    if (value instanceof Date) return Date.prototype.toJSON.call(value)
+    // Never expose backing properties when a custom JSON projection failed.
+    if (typeof Reflect.get(value, 'toJSON') === 'function') return UNREADABLE
+    if (Array.isArray(value)) {
+      const result: unknown[] = []
+      for (let i = 0; i < value.length; i++) {
+        if (traversal.remaining-- <= 0) {
+          result.push('[Truncated]')
+          break
+        }
+        result.push(
+          sanitize(read(value, String(i)), traversal, depth + 1) ?? null,
+        )
+      }
+      return result
+    }
+    const out: Fields = Object.create(null)
+    const error = value instanceof Error
+    if (error) {
+      const name = read(value, 'name')
+      out.type = typeof name === 'string' && name ? name : 'Error'
+      for (const key of ['message', 'stack', 'cause']) {
+        if (traversal.remaining-- <= 0) break
+        const item = sanitize(read(value, key), traversal, depth + 1)
+        if (item !== undefined) out[key] = item
+      }
+    }
+    for (const key of Object.keys(value)) {
+      if (
+        error &&
+        (key === 'type' ||
+          key === 'message' ||
+          key === 'stack' ||
+          key === 'cause')
+      )
+        continue
+      if (traversal.remaining-- <= 0) {
+        out[key] = '[Truncated]'
+        break
+      }
+      const item = sanitize(read(value, key), traversal, depth + 1)
+      if (item !== undefined) out[key] = item
+    }
+    return out
+  } catch {
+    return UNREADABLE
+  } finally {
+    seen.delete(value)
+  }
+}
+
+/** Serialize an error, including causes and enumerable attributes. */
 export function serializeError(
   err: Error,
   seen: WeakSet<object> = new WeakSet(),
-): Record<string, unknown> {
-  if (seen.has(err)) {
-    return { type: err.name || 'Error', message: '[Circular]' }
-  }
-  seen.add(err)
-
-  const out: Record<string, unknown> = {
-    type: err.name || 'Error',
-    message: err.message,
-  }
-  if (err.stack !== undefined) {
-    out.stack = err.stack
-  }
-  if ('cause' in err && err.cause !== undefined) {
-    out.cause = serializeValueSafe(err.cause, seen)
-  }
-  copyErrorEnumerableProps(err, out, seen)
-  return out
+): Fields {
+  const result = sanitize(err, { seen, remaining: MAX_ENTRIES }, 0)
+  return result && typeof result === 'object'
+    ? (result as Fields)
+    : { type: 'Error', message: UNREADABLE }
 }
 
-function serializeArraySafe(values: unknown[], seen: WeakSet<object>): unknown {
-  if (seen.has(values)) return '[Circular]'
-  seen.add(values)
-  const result = new Array<unknown>(values.length)
-  for (let i = 0; i < values.length; i++) {
-    const entry = serializeValueSafe(values[i], seen)
-    result[i] = entry === undefined ? null : entry
-  }
-  return result
-}
-
-function serializeObjectSafe(
-  value: Record<string, unknown>,
-  seen: WeakSet<object>,
-): unknown {
-  if (seen.has(value)) return '[Circular]'
-  seen.add(value)
-  const out: Record<string, unknown> = {}
-  for (const key of Object.keys(value)) {
-    const sanitized = serializeValueSafe(value[key], seen)
-    if (sanitized !== undefined) {
-      out[key] = sanitized
-    }
-  }
-  return out
-}
-
-/**
- * Fallback sanitizer that handles `Error`, `BigInt`, circular references,
- * `Date`, functions, and symbols so logging never throws.
- *
- * @param value - Value to sanitize.
- * @param seen - Cycle-tracking set.
- * @returns JSON-safe value, or `undefined` when the value should be omitted.
- */
+/** Sanitize values for which native JSON serialization failed. */
 export function serializeValueSafe(
   value: unknown,
   seen: WeakSet<object>,
 ): unknown {
-  if (value === null || value === undefined) return value
-  const kind = typeof value
-  if (kind === 'string' || kind === 'number' || kind === 'boolean') {
-    return value
-  }
-  if (kind === 'bigint') return String(value)
-  if (kind === 'function' || kind === 'symbol') return undefined
-  if (value instanceof Error) return serializeError(value, seen)
-  if (Array.isArray(value)) return serializeArraySafe(value, seen)
-  if (value instanceof Date) return value.toISOString()
-  return serializeObjectSafe(value as Record<string, unknown>, seen)
+  return sanitize(value, { seen, remaining: MAX_ENTRIES }, 0)
 }
 
-/**
- * Applies top-level custom serializers to matching keys without mutating input.
- */
-function applySerializers(
-  obj: Record<string, unknown>,
-  serializers: Serializers,
-): Record<string, unknown> {
-  let clone: Record<string, unknown> | undefined
+function applySerializers(obj: Fields, serializers: Serializers): Fields {
+  let clone: Fields | undefined
   for (const key of Object.keys(serializers)) {
     if (!Object.hasOwn(obj, key)) continue
-    clone ??= { ...obj }
-    clone[key] = serializers[key](obj[key])
+    if (!clone) {
+      clone = Object.create(null) as Fields
+      for (const name of Object.keys(obj)) clone[name] = read(obj, name)
+    }
+    try {
+      clone[key] = serializers[key](clone[key])
+    } catch {
+      // Falling back to the unmodified value could disclose sensitive data.
+      clone[key] = UNREADABLE
+    }
   }
   return clone ?? obj
 }
 
-function stringifyFields(obj: Record<string, unknown>): string | undefined {
+function stringifyFields(obj: Fields, errors = false): string | undefined {
   try {
+    if (errors)
+      return JSON.stringify(obj, (_key, value) =>
+        value instanceof Error ? serializeError(value) : value,
+      )
     return JSON.stringify(obj)
   } catch {
-    return JSON.stringify(serializeObjectSafe(obj, new WeakSet()))
+    return JSON.stringify(serializeValueSafe(obj, new WeakSet()))
   }
 }
 
 /** Prepare structured fields for both JSON and pretty sinks. */
 export function snapshot(
-  obj: Record<string, unknown> | Error,
+  obj: Fields | Error,
   options?: SerializeFieldsOptions,
-): Record<string, unknown> {
+): Fields {
   let fields = obj instanceof Error ? { err: obj } : obj
   if (options?.serializers)
     fields = applySerializers(fields, options.serializers)
 
-  let normalized: Record<string, unknown> | undefined
-  for (const key of Object.keys(fields)) {
-    const value = fields[key]
-    if (value instanceof Error) {
-      normalized ??= { ...fields }
-      normalized[key] = serializeError(value)
-    }
-  }
-  fields = normalized ?? fields
-
   // Resolve toJSON before matching paths. A later toJSON call could otherwise
   // introduce secret fields or undo a replacement made on the original object.
-  const raw = stringifyFields(fields)
+  const raw = stringifyFields(fields, true)
   if (raw === undefined) return {}
   const data = JSON.parse(raw)
   const output = raw[0] === '{' ? data : { value: data }
@@ -245,8 +234,8 @@ export function serializeFieldsFragment(
     !options?.redactor &&
     !options?.serializers &&
     !(obj instanceof Error) &&
-    !(obj.err instanceof Error) &&
-    !(obj.error instanceof Error)
+    !(read(obj, 'err') instanceof Error) &&
+    !(read(obj, 'error') instanceof Error)
   ) {
     return fieldsFragment(obj)
   }
