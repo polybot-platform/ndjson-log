@@ -161,17 +161,60 @@ function applySerializers(
   return clone ?? obj
 }
 
-function hasTopLevelError(obj: Record<string, unknown>): boolean {
-  return obj.err instanceof Error || obj.error instanceof Error
+function stringifyFields(obj: Record<string, unknown>): string | undefined {
+  try {
+    return JSON.stringify(obj)
+  } catch {
+    return JSON.stringify(serializeObjectSafe(obj, new WeakSet()))
+  }
 }
 
-function serializeFieldsSlow(obj: Record<string, unknown>): string {
-  const safe = serializeObjectSafe(obj, new WeakSet()) as Record<
-    string,
-    unknown
-  >
-  const raw = JSON.stringify(safe)
-  return raw === '{}' ? '' : `${raw.slice(1, -1)},`
+/** Prepare structured fields for both JSON and pretty sinks. */
+export function prepareFields(
+  obj: Record<string, unknown> | Error,
+  options?: SerializeFieldsOptions,
+): Record<string, unknown> {
+  let fields = obj instanceof Error ? { err: obj } : obj
+  if (options?.serializers)
+    fields = applySerializers(fields, options.serializers)
+
+  let normalized: Record<string, unknown> | undefined
+  for (const key of Object.keys(fields)) {
+    const value = fields[key]
+    if (value instanceof Error) {
+      normalized ??= { ...fields }
+      normalized[key] = serializeError(value)
+    }
+  }
+  fields = normalized ?? fields
+  if (!options?.redactor) return fields
+
+  // Resolve toJSON before matching paths. A later toJSON call could otherwise
+  // introduce secret fields or undo a replacement made on the original object.
+  const raw = stringifyFields(fields)
+  if (raw === undefined) return {}
+  const data = JSON.parse(raw)
+  return redactObject(raw[0] === '{' ? data : { value: data }, options.redactor)
+}
+
+/** Only derive a message from the final, possibly censored error. */
+export function errorMessage(
+  fields: Record<string, unknown>,
+): string | undefined {
+  const err = fields.err
+  return err &&
+    typeof err === 'object' &&
+    'message' in err &&
+    typeof err.message === 'string'
+    ? err.message
+    : undefined
+}
+
+function fieldsFragment(fields: Record<string, unknown>): string {
+  const raw = stringifyFields(fields)
+  if (raw === '{}' || raw === undefined) return ''
+  if (raw[0] !== '{') return `"value":${raw},`
+  return `${raw.slice(1, -1)},`
 }
 
 /**
@@ -198,31 +241,16 @@ export function serializeFieldsFragment(
   obj: Record<string, unknown> | Error,
   options?: SerializeFieldsOptions,
 ): string {
-  if (obj instanceof Error) {
-    const customErr = options?.serializers?.err
-    const serialized = customErr ? customErr(obj) : serializeError(obj)
-    return serializeFieldsFragment({ err: serialized })
+  if (
+    !options?.redactor &&
+    !options?.serializers &&
+    !(obj instanceof Error) &&
+    !(obj.err instanceof Error) &&
+    !(obj.error instanceof Error)
+  ) {
+    return fieldsFragment(obj)
   }
-
-  let target = obj
-  if (options?.serializers) {
-    target = applySerializers(target, options.serializers)
-  }
-  if (options?.redactor) {
-    target = redactObject(target, options.redactor)
-  }
-  if (hasTopLevelError(target)) {
-    return serializeFieldsSlow(target)
-  }
-  try {
-    const raw = JSON.stringify(target)
-    if (raw === '{}' || raw === undefined) return ''
-    // A custom toJSON can replace the entire record with a scalar or array.
-    if (raw[0] !== '{') return `"value":${raw},`
-    return `${raw.slice(1, -1)},`
-  } catch {
-    return serializeFieldsSlow(target)
-  }
+  return fieldsFragment(prepareFields(obj, options))
 }
 
 /**
@@ -286,11 +314,12 @@ export function formatJsonLine(params: FormatJsonLineParams): string {
   }
 
   let effectiveMsg = params.msg
-  if (params.fields !== undefined) {
+  if (params.fields instanceof Error) {
+    const fields = prepareFields(params.fields, serializeOpts)
+    line += fieldsFragment(fields)
+    effectiveMsg ??= errorMessage(fields)
+  } else if (params.fields !== undefined) {
     line += serializeFieldsFragment(params.fields, serializeOpts)
-    if (effectiveMsg === undefined && params.fields instanceof Error) {
-      effectiveMsg = params.fields.message || undefined
-    }
   }
 
   if (effectiveMsg !== undefined) {

@@ -126,7 +126,9 @@ createLogger({ timestamp: false })   // omit "time"
 
 ### Redaction & Custom Serializers
 
-Redaction is opt-in and non-mutating. When omitted, there is zero hot-path overhead.
+Redaction matches structured fields after serializers and `toJSON()` run, including bindings, mixins and pretty inline fields. Direct errors use the same `err` paths as `{ err }`. Redacting a structured `message` also censors its sibling `stack`, which can repeat the message. The automatic message for a direct error comes from the prepared `err.message`.
+
+Redaction leaves inputs unchanged. It does not search free text for secrets. Keep secrets out of explicit log messages.
 
 ```ts
 const logger = createLogger({

@@ -1,8 +1,9 @@
 import type { LogLevel } from './levels.js'
-import { type CompiledRedactor, redactObject } from './redact.js'
+import type { CompiledRedactor } from './redact.js'
 import {
+  errorMessage,
+  prepareFields,
   type Serializers,
-  serializeError,
   serializeValueSafe,
 } from './serialize.js'
 
@@ -79,96 +80,46 @@ function getLocalTime(): string {
   return lastLocalTime
 }
 
-function resolveInlineValue(
-  key: string | undefined,
-  params: FormatPrettyLineParams,
-): string | undefined {
-  if (!key) return undefined
-  const fieldsObj =
-    params.fields && !(params.fields instanceof Error)
-      ? params.fields
-      : undefined
-  const raw =
-    fieldsObj?.[key] ?? params.mixinFields?.[key] ?? params.base?.[key]
-  return raw === undefined || raw === null ? undefined : String(raw)
-}
-
-function prepareSource(
-  source: Record<string, unknown> | undefined,
-  params: FormatPrettyLineParams,
-): Record<string, unknown> | undefined {
-  if (!source) return undefined
-  let current = source
-  if (params.serializers) {
-    let clone: Record<string, unknown> | undefined
-    for (const key of Object.keys(params.serializers)) {
-      if (!Object.hasOwn(current, key)) continue
-      clone ??= { ...current }
-      clone[key] = params.serializers[key](current[key])
-    }
-    current = clone ?? current
-  }
-  if (params.redactor) {
-    current = redactObject(current, params.redactor)
-  }
-  return current
-}
-
-function appendPrettySource(args: {
-  source?: Record<string, unknown>
-  ignored: ReadonlySet<string>
-  extras: Record<string, unknown>
-  stacks: string[]
-}): void {
-  const { source, ignored, extras, stacks } = args
-  if (!source) return
-  for (const key of Object.keys(source)) {
-    if (ignored.has(key)) continue
-    const val = source[key]
-    if (val instanceof Error) {
-      const serialized = serializeError(val)
-      if (typeof serialized.stack === 'string') {
-        stacks.push(serialized.stack)
-      } else {
-        extras[key] = serialized
-      }
-      continue
-    }
-    if (val !== undefined) {
-      extras[key] = val
-    }
-  }
-}
-
 function collectPrettyMetadata(
   params: FormatPrettyLineParams,
   ignored: ReadonlySet<string>,
-): { extras: Record<string, unknown>; stacks: string[] } {
+  inlineKey?: string,
+) {
   const extras: Record<string, unknown> = {}
   const stacks: string[] = []
+  let inlineVal: string | undefined
+  let text = params.msg
 
-  appendPrettySource({ source: params.base, ignored, extras, stacks })
-  appendPrettySource({
-    source: prepareSource(params.mixinFields, params),
-    ignored,
-    extras,
-    stacks,
-  })
-  if (params.fields instanceof Error) {
-    const serialized = serializeError(params.fields)
-    if (typeof serialized.stack === 'string') {
-      stacks.push(serialized.stack)
+  const append = (source?: Record<string, unknown> | Error): void => {
+    if (!source) return
+    const fields = prepareFields(source, params)
+    if (source instanceof Error) text ??= errorMessage(fields)
+    for (const key of Object.keys(fields)) {
+      const value = fields[key]
+      // An inline field may also be ignored in the trailing metadata.
+      if (key === inlineKey) {
+        if (value != null) inlineVal = String(value)
+        continue
+      }
+      if (ignored.has(key) || value === undefined) continue
+      if (
+        value !== null &&
+        typeof value === 'object' &&
+        'stack' in value &&
+        typeof value.stack === 'string' &&
+        (source instanceof Error || source[key] instanceof Error)
+      ) {
+        stacks.push(value.stack)
+      } else {
+        extras[key] = value
+      }
     }
-  } else {
-    appendPrettySource({
-      source: prepareSource(params.fields, params),
-      ignored,
-      extras,
-      stacks,
-    })
   }
 
-  return { extras, stacks }
+  append(params.base)
+  append(params.mixinFields)
+  append(params.fields)
+  return { extras, stacks, inlineVal, text }
 }
 
 function formatExtras(extras: Record<string, unknown>): string {
@@ -192,9 +143,6 @@ export function formatPrettyLine(params: FormatPrettyLineParams): string {
   const colorize = params.options?.colorize ?? detectAnsiColors()
   const ignored = new Set<string>(params.options?.ignore ?? [])
   const inlineKey = params.options?.inlineField
-  if (inlineKey) {
-    ignored.add(inlineKey)
-  }
 
   const time = getLocalTime()
   const label = LEVEL_LABELS[params.level]
@@ -203,14 +151,15 @@ export function formatPrettyLine(params: FormatPrettyLineParams): string {
     : label
   const timePart = colorize ? `${ANSI_GRAY}[${time}]${ANSI_RESET}` : `[${time}]`
 
-  const inlineVal = resolveInlineValue(inlineKey, params)
+  const { extras, stacks, inlineVal, text } = collectPrettyMetadata(
+    params,
+    ignored,
+    inlineKey,
+  )
   const inlinePart = inlineVal
     ? ` ${colorize ? `${ANSI_DIM}[${inlineVal}]${ANSI_RESET}` : `[${inlineVal}]`}`
     : ''
 
-  const text =
-    params.msg ?? (params.fields instanceof Error ? params.fields.message : '')
-  const { extras, stacks } = collectPrettyMetadata(params, ignored)
   const extrasText = formatExtras(extras)
   const extrasPart = extrasText
     ? ` ${colorize ? `${ANSI_DIM}${extrasText}${ANSI_RESET}` : extrasText}`

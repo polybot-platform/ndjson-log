@@ -95,6 +95,10 @@ function applyPath(
   if (!Object.hasOwn(record, seg)) return record
   const current = record[seg]
   const next = isLeaf ? censor : applyPath(current, segments, depth + 1, censor)
+  // Error stacks commonly repeat the message on their first line.
+  if (isLeaf && seg === 'message' && Object.hasOwn(record, 'stack')) {
+    return { ...record, message: censor, stack: censor }
+  }
   if (next === current) return record
   return { ...record, [seg]: next }
 }
