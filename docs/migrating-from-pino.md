@@ -16,7 +16,7 @@ Full Pino compatibility is outside project scope. `ndjson-log` keeps a small API
 | Full `pino.transport()` / `thread-stream` ecosystem | No | No worker-thread transport loader or target resolution by package name. |
 | `printf` interpolation (`%s`, `%d`, `%o`) | No | Use structured fields or template literals instead. |
 | `fast-redact` bracket notation, `remove: true`, or function censors | No | Uses dot-separated paths, `*` wildcards, and a string `censor`. |
-| Strict Pino API drop-in replacement | No | Call signatures, redaction order, file defaults, and shutdown differ. |
+| Strict Pino API drop-in replacement | No | Call signatures, redaction order, and shutdown differ. |
 
 Every `ndjson-log` example below is complete, runnable ESM code verified by [`tests/migration-guide.test.mjs`](../tests/migration-guide.test.mjs) on both Bun and Node.js.
 
@@ -139,7 +139,8 @@ import pino from 'pino'
 
 const als = new AsyncLocalStorage()
 const logger = pino({
-  mixin: () => als.getStore() ?? {},
+  // Pino merges call fields into the returned object. Keep the store intact.
+  mixin: () => ({ ...als.getStore() }),
 })
 
 als.run({ requestId: 'req-123', tenantId: 't-1' }, () => {
@@ -250,7 +251,7 @@ logger.info({ status: 200 }, 'request handled')
 
 Pino uses `pino.multistream()` with `pino.destination()` to mirror logs to both the console and a file. `ndjson-log` accepts an array of `destinations` directly, with independent `minLevel` thresholds and formatting per destination.
 
-Note one important default difference: `createFileDestination()` defaults to **`append: true`** so restarting an app never erases earlier logs. Pass `append: false` explicitly to truncate on startup (matching `pino.destination({ append: false })`).
+Both `pino.destination()` and `createFileDestination()` append by default. The examples below use `append: false` to truncate on startup. Omit that option to keep existing logs.
 
 **Pino:**
 
