@@ -59,3 +59,26 @@ writes that evict the oldest waiting line. These timings exclude I/O and drain.
 Use `--serialization-only` to skip the queues. For historical packages that
 omit nested errors, `--legacy` skips the nested error assertion, so their error
 timings compare different output.
+
+### Request context and Bun file writes
+
+After `npm run bench:prepare`, run these from the repository root.
+
+```sh
+node bench/fixture/hardening.mjs --mixin-only
+bun bench/fixture/hardening.mjs --mixin-only
+bun bench/fixture/bun-file.mjs
+```
+
+The mixin cases compare plain calls, numeric context, an empty hook, request
+IDs from `AsyncLocalStorage` with base bindings, message-only calls, key
+collisions and redaction. Each uses the same in-memory sink.
+
+The Bun file experiment alternates the buffered descriptor writer and
+`Bun.file(fd).writer()` at 4 KiB and 64 KiB. It uses append-mode descriptors,
+20,000 identical ASCII records per round, two warmups and seven measured
+rounds. Each timing includes drain and `fsync`. Each round checks the existing
+prefix and the entire output outside the timed section. The first two cases
+write preformatted lines. The other two include JSON formatting. This measures
+regular files on the local temporary filesystem. It does not exercise pipe
+backpressure, rotation or recovery from write failures.
