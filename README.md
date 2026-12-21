@@ -7,7 +7,7 @@ Built as a lightweight, compiled-binary-friendly alternative to Pino + `pino-pre
 ## Why ndjson-log?
 
 - **Zero dependencies** (vs. 12 runtime + 14 dev packages for Pino + `pino-pretty`).
-- **No worker threads.** Pretty-printing runs in-process, and shipping to HTTP collectors uses a bounded async batch queue on the event loop. Works cleanly with `bun build --compile` (no virtual filesystem resolution crashes or exit races).
+- **No worker threads.** Pretty-printing runs in-process, and shipping to HTTP collectors uses a bounded async batch queue on the event loop. Works cleanly with `bun build --compile`.
 - **2x–16x faster** than Pino (configured with ISO timestamps and string level labels) on both Bun and Node.js.
 - **Tiny footprint:** ~6.5 KB minified with 0 dependencies.
 - **Runtime-agnostic:** runs identically on Bun, Node.js >= 20, and Deno using only standard JavaScript, `node:fs`, and `node:path`.
@@ -170,11 +170,19 @@ const logger = createLogger({
 })
 ```
 
-For high-throughput buffered writes to stdout or disk, pass `sync: false` (with optional `minLength` and `flushIntervalMs`). Call `logger.flush()` or `logger.close()` before exiting.
+### Stdout and file delivery
+
+Set `sync: false` to buffer writes until `minLength` or `flushIntervalMs` is reached. Both modes use `writeSync`, so a blocking descriptor can still block the event loop.
+
+Short writes resume at the next UTF-8 byte. On a transient stall, the writer retries up to ten times with exponential delays from 1 to 512 ms, resetting on progress. While stalled it retains up to 4 MiB and drops incoming chunks that would exceed the limit. Retry exhaustion drops pending data. Permanent failures and abandoned partial writes disable that writer to avoid appending to an incomplete record. Other destinations continue receiving logs.
+
+- Pass `onError(error, droppedBytes)` to stdout, file or descriptor writers to observe failures. The default emits one warning per writer. Opening a file can still throw.
+- For a custom destination, set `onWriterError(error)` on the destination to observe exceptions from its writer, including rejected drains. The default warns once per destination.
+- Stop logging, then `await logger.flushAsync()` before `logger.close()`. A drain completes after delivery or reported failure. Synchronous `flush()` initiates retries and `close()` makes a final attempt without waiting for retries.
 
 ### Shipping to Datadog, Splunk, Graylog, Loki, or Axiom
 
-1. **Recommended in production (out-of-process):** Write NDJSON to `stdout` and forward it with your platform's log drain, Fluent Bit, Vector, Datadog Agent, or OpenTelemetry Collector. No app-side backpressure or extra memory needed.
+1. **Recommended in production (out-of-process):** Write NDJSON to `stdout` and forward it with your platform's log drain, Fluent Bit, Vector, Datadog Agent, or OpenTelemetry Collector.
 2. **Direct push (in-process async batching):** Use `createBatchDestination` when you need to ship logs directly over HTTP without a sidecar or worker thread. By default, one send runs at a time. Increase `maxConcurrency` for parallel delivery if out-of-order completion is acceptable.
 
 The waiting queue holds up to 10,000 lines or 8 MiB of UTF-8 payload by default, excluding trailing newlines. Overflow evicts the oldest waiting lines. A single line exceeding `maxQueueBytes` is rejected without evicting anything. Each active batch adds up to `maxBatchSize` lines and `maxQueueBytes` bytes. These bounds exclude runtime overhead and allocations made by `send`.

@@ -112,6 +112,32 @@ function parseLogArgs(
   return { fields: { value: first }, msg: second }
 }
 
+const warned = new WeakSet<DestinationConfig>()
+
+// Keep custom writer failures local to their destination. Formatting errors
+// are outside this boundary so they are never misreported as I/O failures.
+function reportFailure(dest: DestinationConfig, error: unknown): void {
+  try {
+    if (dest.onWriterError) dest.onWriterError(error)
+    else if (!warned.has(dest)) {
+      warned.add(dest)
+      process.emitWarning(
+        'A log writer failed. Set onWriterError on the destination for details.',
+      )
+    }
+  } catch {
+    // Failure reporting must not interrupt delivery to other destinations.
+  }
+}
+
+function writeLine(dest: DestinationConfig, line: string): void {
+  try {
+    dest.writer.write(line)
+  } catch (error) {
+    reportFailure(dest, error)
+  }
+}
+
 function emitSingleJson(
   state: InternalLoggerState,
   level: LogLevel,
@@ -130,7 +156,7 @@ function emitSingleJson(
     redactor: state.redactor,
     serializers: state.serializers,
   })
-  state.destinations[0].writer.write(line)
+  writeLine(state.destinations[0], line)
 }
 
 function emitMulti(
@@ -161,7 +187,7 @@ function emitMulti(
         redactor: state.redactor,
         serializers: state.serializers,
       })
-      dest.writer.write(jsonLine)
+      writeLine(dest, jsonLine)
     } else {
       prettyLine ??= formatPrettyLine({
         level,
@@ -173,7 +199,7 @@ function emitMulti(
         redactor: state.redactor,
         serializers: state.serializers,
       })
-      dest.writer.write(prettyLine)
+      writeLine(dest, prettyLine)
     }
   }
 }
@@ -245,27 +271,33 @@ function buildLogger(state: InternalLoggerState): Logger {
       return LOG_LEVEL_WEIGHTS[targetLevel] >= state.threshold
     },
     flush(): void {
-      for (let i = 0; i < state.destinations.length; i++) {
-        state.destinations[i].writer.flush()
+      for (const dest of state.destinations) {
+        try {
+          dest.writer.flush()
+        } catch (error) {
+          reportFailure(dest, error)
+        }
       }
     },
     async flushAsync(): Promise<void> {
-      const tasks: Promise<void>[] = []
-      for (let i = 0; i < state.destinations.length; i++) {
-        const writer = state.destinations[i].writer
-        if (writer.flushAsync) {
-          tasks.push(writer.flushAsync())
-        } else {
-          writer.flush()
-        }
-      }
-      if (tasks.length > 0) {
-        await Promise.all(tasks)
-      }
+      await Promise.all(
+        state.destinations.map(async (dest) => {
+          try {
+            if (dest.writer.flushAsync) await dest.writer.flushAsync()
+            else dest.writer.flush()
+          } catch (error) {
+            reportFailure(dest, error)
+          }
+        }),
+      )
     },
     close(): void {
-      for (let i = 0; i < state.destinations.length; i++) {
-        state.destinations[i].writer.close()
+      for (const dest of state.destinations) {
+        try {
+          dest.writer.close()
+        } catch (error) {
+          reportFailure(dest, error)
+        }
       }
     },
   }

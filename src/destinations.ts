@@ -1,4 +1,4 @@
-import { closeSync, mkdirSync, openSync, writeSync } from 'node:fs'
+import fs, { closeSync, mkdirSync, openSync } from 'node:fs'
 import { dirname } from 'node:path'
 import type { LogLevelWithSilent } from './levels.js'
 import type { PrettyOptions } from './pretty.js'
@@ -27,6 +27,8 @@ export interface DestinationConfig {
   minLevel?: LogLevelWithSilent
   /** Underlying sink receiving formatted lines. */
   writer: LogWriter
+  /** Reports exceptions escaping a custom writer, including rejected drains. */
+  onWriterError?: (error: unknown) => void
   /** Pretty formatter options when `kind === 'pretty'`. */
   prettyOptions?: PrettyOptions
 }
@@ -34,26 +36,18 @@ export interface DestinationConfig {
 /**
  * Options for creating a file-descriptor-backed {@link LogWriter}.
  */
-export interface FdWriterOptions {
+export interface FdWriterOptions extends StdoutWriterOptions {
   /** POSIX file descriptor to write to (e.g. `1` for stdout). */
   fd: number
   /** Whether `close()` should close the underlying descriptor. Defaults to `false`. */
   closeOnExit?: boolean
-  /** Write immediately on every call instead of buffering. Defaults to `true`. */
-  sync?: boolean
-  /** Minimum buffered character threshold before flushing when `sync: false`. Defaults to `4096`. */
-  minLength?: number
-  /** Timer interval in milliseconds to drain partial buffers when `sync: false`. Defaults to `100`. */
-  flushIntervalMs?: number
 }
 
-/**
- * Creates a writer backed directly by `writeSync` on a POSIX file descriptor,
- * bypassing Node's `Writable` stream wrapper overhead.
- *
- * @param options - Descriptor and buffering configuration.
- * @returns A {@link LogWriter} writing to `options.fd`.
- */
+const MAX_PENDING_BYTES = 4 * 1024 * 1024
+const MAX_RETRIES = 10
+
+/** Write synchronously while the descriptor accepts data. When a nonblocking
+ * descriptor stalls, retry on timers so the event loop can drain the pipe. */
 export function createFdWriter(options: FdWriterOptions): LogWriter {
   const {
     fd,
@@ -61,77 +55,180 @@ export function createFdWriter(options: FdWriterOptions): LogWriter {
     sync = true,
     minLength = 4096,
     flushIntervalMs = 100,
+    onError,
   } = options
 
   let closed = false
+  let failed = false
+  let warned = false
+  let partial = false
   let buffer = ''
+  let pending: Buffer | undefined
+  let queuedBytes = 0
+  let retries = 0
   let timer: ReturnType<typeof setTimeout> | undefined
+  let drain: Promise<void> | undefined
+  let resolveDrain: (() => void) | undefined
 
-  const clearFlushTimer = (): void => {
-    if (timer !== undefined) {
-      clearTimeout(timer)
-      timer = undefined
+  const report = (error: unknown, droppedBytes: number): void => {
+    try {
+      if (onError) onError(error, droppedBytes)
+      else if (!warned) {
+        warned = true
+        process.emitWarning(
+          `Log fd ${fd} dropped ${droppedBytes} bytes${failed ? ' and was disabled' : ''}: ${String(error)}`,
+        )
+      }
+    } catch {
+      // An observer must not crash a timer callback or break fan-out.
     }
   }
 
-  const flush = (): void => {
-    clearFlushTimer()
-    if (buffer.length === 0) return
-    const pending = buffer
+  const clearTimer = (): void => {
+    if (timer !== undefined) clearTimeout(timer)
+    timer = undefined
+  }
+
+  const finish = (): void => {
+    pending = undefined
+    retries = 0
+    resolveDrain?.()
+    resolveDrain = undefined
+    drain = undefined
+  }
+
+  const fail = (error: unknown, remaining: number, transient = false): void => {
+    // A partially emitted record may already be on the wire. Disable this
+    // writer rather than appending a new record to that fragment.
+    failed = !transient || partial
+    const droppedBytes = remaining + queuedBytes
     buffer = ''
-    writeSync(fd, pending)
+    queuedBytes = 0
+    finish()
+    report(error, droppedBytes)
   }
 
-  const onBeforeExit = (): void => {
-    flush()
+  const send = (chunk: string | Buffer): void => {
+    let bytes = Buffer.byteLength(chunk)
+    while (bytes > 0) {
+      let written = 0
+      let reason: unknown
+      try {
+        written =
+          typeof chunk === 'string'
+            ? fs.writeSync(fd, chunk)
+            : fs.writeSync(fd, chunk, 0, bytes)
+      } catch (error) {
+        const code = (error as NodeJS.ErrnoException)?.code
+        if (code !== 'EAGAIN' && code !== 'EWOULDBLOCK' && code !== 'EINTR') {
+          fail(error, bytes)
+          return
+        }
+        reason = error
+      }
+      if (written === bytes) break
+      if (written === 0) {
+        if (
+          closed ||
+          retries >= MAX_RETRIES ||
+          bytes + queuedBytes > MAX_PENDING_BYTES
+        ) {
+          fail(
+            reason ?? new Error('Log descriptor made no progress'),
+            bytes,
+            true,
+          )
+          return
+        }
+        pending =
+          typeof chunk === 'string' ||
+          chunk.buffer.byteLength > MAX_PENDING_BYTES
+            ? Buffer.from(chunk)
+            : chunk
+        timer = setTimeout(flush, 2 ** retries++)
+        return
+      }
+      // A short write can end in the middle of a UTF-8 code point.
+      partial = true
+      bytes -= written
+      chunk = (typeof chunk === 'string' ? Buffer.from(chunk) : chunk).subarray(
+        written,
+      )
+      retries = 0
+    }
+    partial = false
+    pending = undefined
+    retries = 0
   }
 
-  if (!sync && typeof process !== 'undefined' && process.once) {
-    process.once('beforeExit', onBeforeExit)
+  function flush(): void {
+    clearTimer()
+    if (pending) send(pending)
+    if (!pending && buffer) {
+      const chunk = buffer
+      buffer = ''
+      queuedBytes = 0
+      send(chunk)
+    }
+    if (!pending && drain) finish()
   }
 
-  const scheduleFlush = (): void => {
-    if (timer !== undefined) return
-    timer = setTimeout(flush, flushIntervalMs)
-    if (typeof timer.unref === 'function') {
-      timer.unref()
+  if (!sync) process.once('beforeExit', flush)
+
+  const write = (chunk: string): void => {
+    if (closed || failed) return
+    if (pending) {
+      const size = Buffer.byteLength(chunk)
+      if (pending.length + queuedBytes + size > MAX_PENDING_BYTES) {
+        report(new Error('Log descriptor retry buffer full'), size)
+        return
+      }
+      buffer += chunk
+      queuedBytes += size
+    } else if (sync) {
+      send(chunk)
+    } else {
+      buffer += chunk
+      if (buffer.length >= minLength) flush()
+      else if (!timer) {
+        timer = setTimeout(flush, flushIntervalMs)
+        timer.unref?.()
+      }
     }
   }
 
-  const write = sync
-    ? (chunk: string): void => {
-        if (closed) return
-        writeSync(fd, chunk)
-      }
-    : (chunk: string): void => {
-        if (closed) return
-        buffer += chunk
-        if (buffer.length >= minLength) {
-          flush()
-        } else {
-          scheduleFlush()
-        }
-      }
+  const flushAsync = (): Promise<void> => {
+    if (!pending) flush()
+    if (!pending) return Promise.resolve()
+    drain ??= new Promise<void>((resolve) => {
+      resolveDrain = resolve
+    })
+    return drain
+  }
 
   const close = (): void => {
     if (closed) return
-    flush()
     closed = true
-    if (!sync && typeof process !== 'undefined' && process.off) {
-      process.off('beforeExit', onBeforeExit)
-    }
+    if (!sync) process.off('beforeExit', flush)
+    flush()
     if (closeOnExit) {
-      closeSync(fd)
+      try {
+        closeSync(fd)
+      } catch (error) {
+        report(error, 0)
+      }
     }
   }
 
-  return { write, flush, close }
+  return { write, flush, flushAsync, close }
 }
 
 /**
  * Writer options for stdout destinations.
  */
 export interface StdoutWriterOptions {
+  /** Reports dropped bytes on overflow, terminal write failure, or a failed close. */
+  onError?: (error: unknown, droppedBytes: number) => void
   /** Write immediately instead of buffering. Defaults to `true`. */
   sync?: boolean
   /** Buffer threshold before auto-flushing when `sync: false`. */
@@ -153,6 +250,7 @@ export function createStdoutWriter(options?: StdoutWriterOptions): LogWriter {
     sync: options?.sync ?? true,
     minLength: options?.minLength,
     flushIntervalMs: options?.flushIntervalMs,
+    onError: options?.onError,
   })
 }
 
@@ -185,6 +283,7 @@ export function createFileWriter(options: FileWriterOptions): LogWriter {
     sync: options.sync ?? true,
     minLength: options.minLength,
     flushIntervalMs: options.flushIntervalMs,
+    onError: options.onError,
   })
 }
 
