@@ -103,6 +103,8 @@ const workerLog = logger.child({ component: 'worker', queue: 'embeddings' })
 workerLog.info({ jobId: '42' }, 'Job completed')
 ```
 
+The root owns the writers. Closing a child silences that child and any loggers subsequently created from it. Existing nested loggers, siblings and the parent continue working. Closing the root silences the entire family and closes each distinct writer once. Flush and drain calls on any logger operate on the shared writers.
+
 ### Request Correlation (`mixin` + `AsyncLocalStorage`)
 
 ```ts

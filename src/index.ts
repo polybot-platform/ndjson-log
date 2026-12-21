@@ -88,6 +88,9 @@ interface InternalLoggerState {
   serializers?: Serializers
   destinations: DestinationConfig[]
   destWeights: number[]
+  lifetime: { closed: boolean; writers: DestinationConfig[] }
+  childClosed?: boolean
+  isChild: boolean
 }
 
 const noop: LogFn = (): void => {
@@ -214,11 +217,13 @@ function buildLevelMethod(
   }
   const emit = useSingleJsonFastPath ? emitSingleJson : emitMulti
   return (first: unknown, second?: string) => {
-    emit(state, level, first, second)
+    if (!state.lifetime.closed && !state.childClosed)
+      emit(state, level, first, second)
   }
 }
 
 function buildLogger(state: InternalLoggerState): Logger {
+  const writers = state.lifetime.writers
   const bindMethods = (target: Logger): void => {
     const singleJsonFastPath =
       state.destinations.length === 1 &&
@@ -254,6 +259,9 @@ function buildLogger(state: InternalLoggerState): Logger {
         ? { ...state.base, ...bindings }
         : { ...bindings }
       return buildLogger({
+        lifetime: state.lifetime,
+        isChild: true,
+        childClosed: state.childClosed,
         level: state.level,
         threshold: state.threshold,
         timestamp: state.timestamp,
@@ -268,10 +276,14 @@ function buildLogger(state: InternalLoggerState): Logger {
       })
     },
     isLevelEnabled(targetLevel: LogLevel): boolean {
-      return LOG_LEVEL_WEIGHTS[targetLevel] >= state.threshold
+      return (
+        !state.lifetime.closed &&
+        !state.childClosed &&
+        LOG_LEVEL_WEIGHTS[targetLevel] >= state.threshold
+      )
     },
     flush(): void {
-      for (const dest of state.destinations) {
+      for (const dest of writers) {
         try {
           dest.writer.flush()
         } catch (error) {
@@ -281,7 +293,7 @@ function buildLogger(state: InternalLoggerState): Logger {
     },
     async flushAsync(): Promise<void> {
       await Promise.all(
-        state.destinations.map(async (dest) => {
+        writers.map(async (dest) => {
           try {
             if (dest.writer.flushAsync) await dest.writer.flushAsync()
             else dest.writer.flush()
@@ -292,7 +304,13 @@ function buildLogger(state: InternalLoggerState): Logger {
       )
     },
     close(): void {
-      for (const dest of state.destinations) {
+      if (state.isChild) {
+        state.childClosed = true
+        return
+      }
+      if (state.lifetime.closed) return
+      state.lifetime.closed = true
+      for (const dest of writers) {
         try {
           dest.writer.close()
         } catch (error) {
@@ -336,6 +354,13 @@ export function createLogger(options: LoggerOptions = {}): Logger {
     redactor || serializers ? { redactor, serializers } : undefined
 
   return buildLogger({
+    lifetime: {
+      closed: false,
+      writers: [
+        ...new Map(destinations.map((dest) => [dest.writer, dest])).values(),
+      ],
+    },
+    isChild: false,
     level,
     threshold,
     timestamp,
