@@ -170,7 +170,7 @@ function stringifyFields(obj: Record<string, unknown>): string | undefined {
 }
 
 /** Prepare structured fields for both JSON and pretty sinks. */
-export function prepareFields(
+export function snapshot(
   obj: Record<string, unknown> | Error,
   options?: SerializeFieldsOptions,
 ): Record<string, unknown> {
@@ -187,14 +187,14 @@ export function prepareFields(
     }
   }
   fields = normalized ?? fields
-  if (!options?.redactor) return fields
 
   // Resolve toJSON before matching paths. A later toJSON call could otherwise
   // introduce secret fields or undo a replacement made on the original object.
   const raw = stringifyFields(fields)
   if (raw === undefined) return {}
   const data = JSON.parse(raw)
-  return redactObject(raw[0] === '{' ? data : { value: data }, options.redactor)
+  const output = raw[0] === '{' ? data : { value: data }
+  return options?.redactor ? redactObject(output, options.redactor) : output
 }
 
 /** Only derive a message from the final, possibly censored error. */
@@ -210,7 +210,7 @@ export function errorMessage(
     : undefined
 }
 
-function fieldsFragment(fields: Record<string, unknown>): string {
+export function fieldsFragment(fields: Record<string, unknown>): string {
   const raw = stringifyFields(fields)
   if (raw === '{}' || raw === undefined) return ''
   if (raw[0] !== '{') return `"value":${raw},`
@@ -250,7 +250,7 @@ export function serializeFieldsFragment(
   ) {
     return fieldsFragment(obj)
   }
-  return fieldsFragment(prepareFields(obj, options))
+  return fieldsFragment(snapshot(obj, options))
 }
 
 /**
@@ -292,38 +292,101 @@ function buildLinePrefix(level: LogLevel, timestamp: TimestampOption): string {
   return `${LEVEL_JSON_PREFIX[level]}${getIsoTimestamp()}",`
 }
 
-/**
- * Formats a complete newline-delimited JSON log entry using direct string
- * concatenation without cloning or spreading objects on the fast path.
- *
- * @param params - Log line inputs.
- * @returns Complete NDJSON line ending with `\n`.
- */
+type Fields = Record<string, unknown>
+
+function parseFragment(fragment: string): Fields {
+  return fragment ? JSON.parse(`{${fragment.slice(0, -1)}}`) : {}
+}
+
+export function prepareRecord(
+  base: Fields | undefined,
+  params: SerializeFieldsOptions & {
+    mixinFields?: Fields
+    fields?: Fields | Error
+    msg?: string
+  },
+) {
+  const context = params.mixinFields && snapshot(params.mixinFields, params)
+  const input = params.fields && snapshot(params.fields, params)
+  const fields = { ...base, ...context, ...input }
+  const msg =
+    params.msg ??
+    (params.fields instanceof Error && input
+      ? errorMessage(input)
+      : undefined) ??
+    (typeof fields.msg === 'string' ? fields.msg : undefined)
+  delete fields.level
+  delete fields.time
+  delete fields.msg
+  return { fields, msg }
+}
+
+export function renderJson(
+  level: LogLevel,
+  timestamp: TimestampOption,
+  fragment: string,
+  msg?: string,
+): string {
+  const line = buildLinePrefix(level, timestamp) + fragment
+  return msg === undefined
+    ? `${line.slice(0, -1)}}\n`
+    : `${line}"msg":${JSON.stringify(msg)}}\n`
+}
+
+// Only concatenate fragments when no serializer or top-level toJSON can
+// introduce unexpected keys and all three sets of keys are disjoint.
+function disjoint(
+  input: Fields | Error | undefined,
+  keys: string[],
+  context?: Fields,
+): boolean {
+  if (!input) return true
+  if (
+    input instanceof Error ||
+    'toJSON' in input ||
+    Object.hasOwn(input, 'level') ||
+    Object.hasOwn(input, 'time') ||
+    Object.hasOwn(input, 'msg')
+  )
+    return false
+  for (const key of keys) if (Object.hasOwn(input, key)) return false
+  if (context) {
+    for (const key of Object.keys(context))
+      if (Object.hasOwn(input, key)) return false
+  }
+  return true
+}
+
+/** Format a record using cached, already normalized static bindings. */
+export function formatBoundJson(
+  params: FormatJsonLineParams,
+  base: Fields,
+  keys: string[],
+): string {
+  const { fields, level, timestamp = 'iso', mixinFields } = params
+  if (
+    !Object.hasOwn(base, 'msg') &&
+    !params.serializers &&
+    !params.redactor &&
+    disjoint(mixinFields, keys) &&
+    disjoint(fields, keys, mixinFields)
+  ) {
+    let fragment = params.baseFragment
+    if (mixinFields) fragment += serializeFieldsFragment(mixinFields)
+    if (fields) fragment += serializeFieldsFragment(fields)
+    return renderJson(level, timestamp, fragment, params.msg)
+  }
+  const record = prepareRecord(base, params)
+  return renderJson(level, timestamp, fieldsFragment(record.fields), record.msg)
+}
+
+/** Format a complete NDJSON record from a serialized base and dynamic fields. */
 export function formatJsonLine(params: FormatJsonLineParams): string {
-  const serializeOpts =
-    params.redactor || params.serializers
-      ? { redactor: params.redactor, serializers: params.serializers }
-      : undefined
-
-  let line =
-    buildLinePrefix(params.level, params.timestamp ?? 'iso') +
-    params.baseFragment
-
-  if (params.mixinFields) {
-    line += serializeFieldsFragment(params.mixinFields, serializeOpts)
-  }
-
-  let effectiveMsg = params.msg
-  if (params.fields instanceof Error) {
-    const fields = prepareFields(params.fields, serializeOpts)
-    line += fieldsFragment(fields)
-    effectiveMsg ??= errorMessage(fields)
-  } else if (params.fields !== undefined) {
-    line += serializeFieldsFragment(params.fields, serializeOpts)
-  }
-
-  if (effectiveMsg !== undefined) {
-    return `${line}"msg":${JSON.stringify(effectiveMsg)}}\n`
-  }
-  return `${line.slice(0, -1)}}\n`
+  const record = prepareRecord(parseFragment(params.baseFragment), params)
+  return renderJson(
+    params.level,
+    params.timestamp ?? 'iso',
+    fieldsFragment(record.fields),
+    record.msg,
+  )
 }

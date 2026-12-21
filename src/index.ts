@@ -10,16 +10,19 @@ import {
   type LogLevelWithSilent,
   validateLevel,
 } from './levels.js'
-import { formatPrettyLine } from './pretty.js'
+import { renderPretty } from './pretty.js'
 import {
   type CompiledRedactor,
   compileRedactor,
   type RedactConfig,
 } from './redact.js'
 import {
-  formatJsonLine,
+  fieldsFragment,
+  formatBoundJson,
+  prepareRecord,
+  renderJson,
   type Serializers,
-  serializeBindings,
+  snapshot,
   type TimestampOption,
 } from './serialize.js'
 
@@ -83,7 +86,8 @@ interface InternalLoggerState {
   level: LogLevelWithSilent
   threshold: number
   timestamp: TimestampOption
-  base?: Record<string, unknown>
+  base: Record<string, unknown>
+  keys: string[]
   baseFragment: string
   mixin?: () => Record<string, unknown> | undefined
   redactor?: CompiledRedactor
@@ -151,16 +155,20 @@ function emitSingleJson(
 ): void {
   const { fields, msg } = parseLogArgs(first, second)
   const mixinFields = state.mixin ? state.mixin() : undefined
-  const line = formatJsonLine({
-    level,
-    baseFragment: state.baseFragment,
-    timestamp: state.timestamp,
-    mixinFields,
-    fields,
-    msg,
-    redactor: state.redactor,
-    serializers: state.serializers,
-  })
+  const line = formatBoundJson(
+    {
+      level,
+      baseFragment: state.baseFragment,
+      timestamp: state.timestamp,
+      mixinFields,
+      fields,
+      msg,
+      redactor: state.redactor,
+      serializers: state.serializers,
+    },
+    state.base,
+    state.keys,
+  )
   writeLine(state.destinations[0], line)
 }
 
@@ -174,37 +182,29 @@ function emitMulti(
   const { fields, msg } = parseLogArgs(first, second)
   const mixinFields = state.mixin ? state.mixin() : undefined
 
+  let record: ReturnType<typeof prepareRecord> | undefined
   let jsonLine: string | undefined
-  let prettyLine: string | undefined
-
   const { destinations, destWeights } = state
   for (let i = 0; i < destinations.length; i++) {
     if (levelWeight < destWeights[i]) continue
     const dest = destinations[i]
+    record ??= prepareRecord(state.base, {
+      mixinFields,
+      fields,
+      msg,
+      redactor: state.redactor,
+      serializers: state.serializers,
+    })
     if (dest.kind === 'json') {
-      jsonLine ??= formatJsonLine({
+      jsonLine ??= renderJson(
         level,
-        baseFragment: state.baseFragment,
-        timestamp: state.timestamp,
-        mixinFields,
-        fields,
-        msg,
-        redactor: state.redactor,
-        serializers: state.serializers,
-      })
+        state.timestamp,
+        fieldsFragment(record.fields),
+        record.msg,
+      )
       writeLine(dest, jsonLine)
     } else {
-      prettyLine ??= formatPrettyLine({
-        level,
-        base: state.base,
-        mixinFields,
-        fields,
-        msg,
-        options: dest.prettyOptions,
-        redactor: state.redactor,
-        serializers: state.serializers,
-      })
-      writeLine(dest, prettyLine)
+      writeLine(dest, renderPretty(level, record, dest.prettyOptions))
     }
   }
 }
@@ -254,13 +254,9 @@ function buildLogger(state: InternalLoggerState): Logger {
     error: noop,
     fatal: noop,
     child(bindings: Record<string, unknown>): Logger {
-      const serializeOpts =
-        state.redactor || state.serializers
-          ? { redactor: state.redactor, serializers: state.serializers }
-          : undefined
-      const mergedBase = state.base
-        ? { ...state.base, ...bindings }
-        : { ...bindings }
+      const mergedBase = { ...state.base, ...snapshot(bindings, state) }
+      delete mergedBase.level
+      delete mergedBase.time
       return buildLogger({
         lifetime: state.lifetime,
         isChild: true,
@@ -269,8 +265,8 @@ function buildLogger(state: InternalLoggerState): Logger {
         threshold: state.threshold,
         timestamp: state.timestamp,
         base: mergedBase,
-        baseFragment:
-          state.baseFragment + serializeBindings(bindings, serializeOpts),
+        keys: Object.keys(mergedBase),
+        baseFragment: fieldsFragment(mergedBase),
         mixin: state.mixin,
         redactor: state.redactor,
         serializers: state.serializers,
@@ -358,8 +354,11 @@ export function createLogger(options: LoggerOptions = {}): Logger {
     return LOG_LEVEL_WEIGHTS[dest.minLevel]
   })
 
-  const serializeOpts =
-    redactor || serializers ? { redactor, serializers } : undefined
+  const base = options.base
+    ? snapshot(options.base, { redactor, serializers })
+    : {}
+  delete base.level
+  delete base.time
 
   return buildLogger({
     lifetime: {
@@ -372,8 +371,9 @@ export function createLogger(options: LoggerOptions = {}): Logger {
     level,
     threshold,
     timestamp,
-    base: options.base ? { ...options.base } : undefined,
-    baseFragment: serializeBindings(options.base, serializeOpts),
+    base,
+    keys: Object.keys(base),
+    baseFragment: fieldsFragment(base),
     mixin: options.mixin,
     redactor,
     serializers,

@@ -1,11 +1,6 @@
 import type { LogLevel } from './levels.js'
 import type { CompiledRedactor } from './redact.js'
-import {
-  errorMessage,
-  prepareFields,
-  type Serializers,
-  serializeValueSafe,
-} from './serialize.js'
+import { prepareRecord, type Serializers, snapshot } from './serialize.js'
 
 /**
  * Configuration options for the in-process ANSI pretty formatter.
@@ -80,57 +75,6 @@ function getLocalTime(): string {
   return lastLocalTime
 }
 
-function collectPrettyMetadata(
-  params: FormatPrettyLineParams,
-  ignored: ReadonlySet<string>,
-  inlineKey?: string,
-) {
-  const extras: Record<string, unknown> = {}
-  const stacks: string[] = []
-  let inlineVal: string | undefined
-  let text = params.msg
-
-  const append = (source?: Record<string, unknown> | Error): void => {
-    if (!source) return
-    const fields = prepareFields(source, params)
-    if (source instanceof Error) text ??= errorMessage(fields)
-    for (const key of Object.keys(fields)) {
-      const value = fields[key]
-      // An inline field may also be ignored in the trailing metadata.
-      if (key === inlineKey) {
-        if (value != null) inlineVal = String(value)
-        continue
-      }
-      if (ignored.has(key) || value === undefined) continue
-      if (
-        value !== null &&
-        typeof value === 'object' &&
-        'stack' in value &&
-        typeof value.stack === 'string' &&
-        (source instanceof Error || source[key] instanceof Error)
-      ) {
-        stacks.push(value.stack)
-      } else {
-        extras[key] = value
-      }
-    }
-  }
-
-  append(params.base)
-  append(params.mixinFields)
-  append(params.fields)
-  return { extras, stacks, inlineVal, text }
-}
-
-function formatExtras(extras: Record<string, unknown>): string {
-  if (Object.keys(extras).length === 0) return ''
-  try {
-    return JSON.stringify(extras)
-  } catch {
-    return JSON.stringify(serializeValueSafe(extras, new WeakSet()))
-  }
-}
-
 /**
  * Formats a log entry into a human-readable, optionally ANSI-colorized line.
  * Runs in-process with zero worker threads or external dependencies on both
@@ -140,27 +84,48 @@ function formatExtras(extras: Record<string, unknown>): string {
  * @returns Formatted line ending with `\n`.
  */
 export function formatPrettyLine(params: FormatPrettyLineParams): string {
-  const colorize = params.options?.colorize ?? detectAnsiColors()
-  const ignored = new Set<string>(params.options?.ignore ?? [])
-  const inlineKey = params.options?.inlineField
+  const base = params.base && snapshot(params.base, params)
+  return renderPretty(params.level, prepareRecord(base, params), params.options)
+}
 
+export function renderPretty(
+  level: LogLevel,
+  record: ReturnType<typeof prepareRecord>,
+  options?: PrettyOptions,
+): string {
+  const colorize = options?.colorize ?? detectAnsiColors()
+  const ignored = new Set(options?.ignore)
+  const inlineKey = options?.inlineField
   const time = getLocalTime()
-  const label = LEVEL_LABELS[params.level]
-  const badge = colorize
-    ? `${LEVEL_COLORS[params.level]}${label}${ANSI_RESET}`
-    : label
+  const label = LEVEL_LABELS[level]
+  const badge = colorize ? `${LEVEL_COLORS[level]}${label}${ANSI_RESET}` : label
   const timePart = colorize ? `${ANSI_GRAY}[${time}]${ANSI_RESET}` : `[${time}]`
-
-  const { extras, stacks, inlineVal, text } = collectPrettyMetadata(
-    params,
-    ignored,
-    inlineKey,
-  )
+  const extras: Record<string, unknown> = Object.create(null)
+  const stacks: string[] = []
+  const { fields, msg: text } = record
+  let inlineVal: string | undefined
+  for (const [key, value] of Object.entries(fields)) {
+    if (key === inlineKey) {
+      if (value != null)
+        inlineVal =
+          typeof value === 'object' ? JSON.stringify(value) : String(value)
+    } else if (!ignored.has(key)) {
+      if (
+        value &&
+        typeof value === 'object' &&
+        'stack' in value &&
+        typeof value.stack === 'string' &&
+        ('type' in value || key === 'err' || key === 'error')
+      )
+        stacks.push(value.stack)
+      else extras[key] = value
+    }
+  }
   const inlinePart = inlineVal
     ? ` ${colorize ? `${ANSI_DIM}[${inlineVal}]${ANSI_RESET}` : `[${inlineVal}]`}`
     : ''
 
-  const extrasText = formatExtras(extras)
+  const extrasText = Object.keys(extras).length ? JSON.stringify(extras) : ''
   const extrasPart = extrasText
     ? ` ${colorize ? `${ANSI_DIM}${extrasText}${ANSI_RESET}` : extrasText}`
     : ''
