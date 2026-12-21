@@ -259,19 +259,27 @@ export interface BatchDestinationOptions {
   flushIntervalMs?: number
   /** Maximum queued lines before dropping oldest entries. Defaults to `10_000`. */
   maxQueueSize?: number
-  /** Error handler called when `send()` throws or rejects. */
+  /** Maximum UTF-8 bytes waiting to send, excluding trailing newlines. Defaults to 8 MiB. */
+  maxQueueBytes?: number
+  /** Maximum simultaneous sends. Defaults to 1 for ordered delivery. */
+  maxConcurrency?: number
+  /** Reports rejected oversized lines and evictions of the oldest waiting lines. */
+  onDrop?: (event: {
+    reason: 'overflow' | 'oversized'
+    count: number
+    bytes: number
+  }) => void
+  /** Error handler called when `send()` throws or rejects. Failed batches are not retried. */
   onError?: (err: unknown, batch: readonly string[]) => void
   /** Optional minimum severity for this destination. */
   minLevel?: LogLevelWithSilent
 }
 
 /**
- * Creates a non-blocking async batching destination for shipping NDJSON lines
- * to external collectors. Keeps memory bounded by dropping oldest lines when
- * the queue exceeds `maxQueueSize`, and supports graceful drain via `flushAsync()`.
- *
- * @param options - Batch sizing, flush interval, backpressure, and sender callback.
- * @returns A JSON destination backed by the batching writer.
+ * Dispatches NDJSON batches in FIFO order. Concurrent sends can finish out of
+ * order. Each active batch holds at most maxBatchSize lines and maxQueueBytes
+ * bytes in addition to the waiting queue. External sender allocations are extra.
+ * Call flushAsync() to wait for all retained work, including after close().
  */
 export function createBatchDestination(
   options: BatchDestinationOptions,
@@ -281,84 +289,134 @@ export function createBatchDestination(
     maxBatchSize = 100,
     flushIntervalMs = 2000,
     maxQueueSize = 10_000,
+    maxQueueBytes = 8 * 1024 * 1024,
+    maxConcurrency = 1,
+    onDrop,
     onError,
     minLevel,
   } = options
 
-  let closed = false
-  let queue: string[] = []
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const inFlight = new Set<Promise<void>>()
+  for (const [name, limit] of Object.entries({
+    maxBatchSize,
+    maxQueueSize,
+    maxQueueBytes,
+    maxConcurrency,
+    flushIntervalMs,
+  })) {
+    if (!Number.isSafeInteger(limit) || limit < 1) {
+      throw new RangeError(`${name} must be a positive safe integer`)
+    }
+  }
+  if (flushIntervalMs > 2_147_483_647) {
+    throw new RangeError('flushIntervalMs exceeds the maximum timer delay')
+  }
 
-  const clearTimer = (): void => {
-    if (timer !== undefined) {
-      clearTimeout(timer)
-      timer = undefined
+  const queue: string[] = []
+  let queuedBytes = 0
+  let active = 0
+  let closed = false
+  let pumping = false
+  let flushRequested = false
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let drain: Promise<void> | undefined
+  let resolveDrain: (() => void) | undefined
+
+  const reportError = (err: unknown, batch: string[]): void => {
+    try {
+      onError?.(err, batch)
+    } catch {
+      // A failing error handler must not stop dispatch or reject a background task.
     }
   }
 
-  const dispatchBatch = (batch: string[]): void => {
-    if (batch.length === 0) return
-    let task: Promise<void>
-    try {
-      task = Promise.resolve(send(batch))
-    } catch (err) {
-      onError?.(err, batch)
-      return
+  const complete = (): void => {
+    active--
+    pump()
+  }
+
+  function pump(): void {
+    // send() can synchronously write to this destination again.
+    if (pumping) return
+    pumping = true
+    while (
+      active < maxConcurrency &&
+      queue.length > 0 &&
+      (flushRequested || drain || queue.length >= maxBatchSize)
+    ) {
+      const batch = queue.splice(0, maxBatchSize)
+      for (const line of batch) queuedBytes -= Buffer.byteLength(line)
+      if (queue.length === 0) flushRequested = false
+      active++
+      try {
+        const result = send(batch)
+        if (result) {
+          Promise.resolve(result)
+            .catch((err: unknown) => reportError(err, batch))
+            .then(complete)
+          continue
+        }
+      } catch (err) {
+        reportError(err, batch)
+      }
+      active--
     }
-    const tracked = task
-      .catch((err: unknown) => {
-        onError?.(err, batch)
-      })
-      .finally(() => {
-        inFlight.delete(tracked)
-      })
-    inFlight.add(tracked)
+    pumping = false
+    if (queue.length === 0 && active === 0) {
+      resolveDrain?.()
+      resolveDrain = undefined
+      drain = undefined
+    }
   }
 
   const flush = (): void => {
-    clearTimer()
-    if (queue.length === 0) return
-    while (queue.length > 0) {
-      const batch = queue.splice(0, maxBatchSize)
-      dispatchBatch(batch)
-    }
+    clearTimeout(timer)
+    timer = undefined
+    flushRequested = queue.length > 0
+    pump()
   }
 
-  const scheduleFlush = (): void => {
-    if (timer !== undefined) return
-    timer = setTimeout(flush, flushIntervalMs)
-    if (typeof timer.unref === 'function') {
-      timer.unref()
+  const flushAsync = (): Promise<void> => {
+    if (!drain) {
+      drain = new Promise<void>((resolve) => {
+        resolveDrain = resolve
+      })
     }
-  }
-
-  const flushAsync = async (): Promise<void> => {
+    const pending = drain
     flush()
-    while (inFlight.size > 0) {
-      await Promise.all(inFlight)
-    }
+    return pending
   }
 
   const write = (chunk: string): void => {
     if (closed) return
     const line = chunk.endsWith('\n') ? chunk.slice(0, -1) : chunk
-    if (queue.length >= maxQueueSize) {
-      queue.splice(0, queue.length - maxQueueSize + 1)
+    const bytes = Buffer.byteLength(line)
+    if (bytes > maxQueueBytes) {
+      onDrop?.({ reason: 'oversized', count: 1, bytes })
+      return
     }
+    let count = 0
+    let droppedBytes = 0
+    while (
+      queue.length - count >= maxQueueSize ||
+      queuedBytes - droppedBytes + bytes > maxQueueBytes
+    ) {
+      droppedBytes += Buffer.byteLength(queue[count++])
+    }
+    if (count) queue.splice(0, count)
+    queuedBytes += bytes - droppedBytes
     queue.push(line)
-    if (queue.length >= maxBatchSize) {
+    if (queue.length >= maxBatchSize || drain) {
       flush()
-    } else {
-      scheduleFlush()
+    } else if (!timer && !flushRequested) {
+      timer = setTimeout(flush, flushIntervalMs)
+      timer.unref?.()
     }
+    if (count) onDrop?.({ reason: 'overflow', count, bytes: droppedBytes })
   }
 
   const close = (): void => {
-    if (closed) return
-    flush()
     closed = true
-    queue = []
+    flush()
   }
 
   return {

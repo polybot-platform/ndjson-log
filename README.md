@@ -175,7 +175,11 @@ For high-throughput buffered writes to stdout or disk, pass `sync: false` (with 
 ### Shipping to Datadog, Splunk, Graylog, Loki, or Axiom
 
 1. **Recommended in production (out-of-process):** Write NDJSON to `stdout` and forward it with your platform's log drain, Fluent Bit, Vector, Datadog Agent, or OpenTelemetry Collector. No app-side backpressure or extra memory needed.
-2. **Direct push (in-process async batching):** Use `createBatchDestination` when you need to ship logs directly over HTTP without a sidecar or worker thread. It enforces a bounded queue (`maxQueueSize`, dropping oldest entries when full), uses `.unref()` timers, and drains cleanly with `await logger.flushAsync()`:
+2. **Direct push (in-process async batching):** Use `createBatchDestination` when you need to ship logs directly over HTTP without a sidecar or worker thread. By default, one send runs at a time. Increase `maxConcurrency` for parallel delivery if out-of-order completion is acceptable.
+
+The waiting queue holds up to 10,000 lines or 8 MiB of UTF-8 payload by default, excluding trailing newlines. Overflow evicts the oldest waiting lines. A single line exceeding `maxQueueBytes` is rejected without evicting anything. Each active batch adds up to `maxBatchSize` lines and `maxQueueBytes` bytes. These bounds exclude runtime overhead and allocations made by `send`.
+
+Use `onDrop` for overflow and oversized records, and `onError` for failed sends. Failed batches are not retried. Stop producing logs before awaiting `logger.flushAsync()`. It waits for retained sends to settle, so set a timeout in your sender.
 
 ```ts
 import { createBatchDestination, createLogger, createStdoutDestination } from 'ndjson-log'
@@ -187,15 +191,20 @@ const logger = createLogger({
       maxBatchSize: 100,
       flushIntervalMs: 2000,
       maxQueueSize: 10_000,
+      maxQueueBytes: 8 * 1024 * 1024,
+      maxConcurrency: 1,
+      onDrop: ({ reason, count }) => console.warn('Logs dropped', reason, count),
       send: async (lines) => {
-        await fetch('https://http-intake.logs.datadoghq.com/api/v2/logs', {
+        const response = await fetch('https://http-intake.logs.datadoghq.com/api/v2/logs', {
           method: 'POST',
+          signal: AbortSignal.timeout(5000),
           headers: {
             'Content-Type': 'application/json',
             'DD-API-KEY': process.env.DD_API_KEY ?? '',
           },
           body: JSON.stringify(lines.map((line) => JSON.parse(line))),
         })
+        if (!response.ok) throw new Error(`Collector returned ${response.status}`)
       },
       onError: (err) => console.error('Log shipping failed:', err),
     }),
