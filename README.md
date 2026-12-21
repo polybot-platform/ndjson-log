@@ -8,6 +8,8 @@ A structured logger for **Bun** and **Node.js**. Write newline-delimited JSON to
 - **No worker threads.** Formatting and sender callbacks run in the application process. A sender can return a promise so the logger can limit concurrent requests.
 - **Compiled Bun support.** CI runs a standalone executable built from the packed library. See [tested runtimes](#tested-runtimes) for coverage.
 
+Coming from Pino? See the [Pino and pino-pretty migration guide](https://github.com/polybot-platform/ndjson-log/blob/main/docs/migrating-from-pino.md) for side-by-side examples and key differences.
+
 ## Installation
 
 ```bash
