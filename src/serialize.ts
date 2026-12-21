@@ -28,7 +28,7 @@ let lastIsoString = ''
  *
  * @returns An ISO-8601 timestamp string.
  */
-export function getIsoTimestamp(): string {
+function getIsoTimestamp(): string {
   const now = Date.now()
   if (now !== lastIsoMs) {
     lastIsoMs = now
@@ -120,7 +120,7 @@ function sanitize(
 }
 
 /** Serialize an error, including causes and enumerable attributes. */
-export function serializeError(
+function serializeError(
   err: Error,
   seen: WeakSet<object> = new WeakSet(),
 ): Fields {
@@ -187,9 +187,7 @@ export function snapshot(
 }
 
 /** Only derive a message from the final, possibly censored error. */
-export function errorMessage(
-  fields: Record<string, unknown>,
-): string | undefined {
+function errorMessage(fields: Record<string, unknown>): string | undefined {
   const err = fields.err
   return err &&
     typeof err === 'object' &&
@@ -209,7 +207,7 @@ export function fieldsFragment(fields: Record<string, unknown>): string {
 /**
  * Options influencing field serialization.
  */
-export interface SerializeFieldsOptions {
+interface SerializeFieldsOptions {
   redactor?: CompiledRedactor
   serializers?: Serializers
 }
@@ -226,7 +224,7 @@ export interface SerializeFieldsOptions {
  * @param options - Optional redaction and custom serializers.
  * @returns JSON fragment with trailing comma, or `''`.
  */
-export function serializeFieldsFragment(
+function serializeFieldsFragment(
   obj: Record<string, unknown> | Error,
   options?: SerializeFieldsOptions,
 ): string {
@@ -243,24 +241,9 @@ export function serializeFieldsFragment(
 }
 
 /**
- * Pre-serializes static logger bindings (base or child fields) once at creation time.
- *
- * @param base - Optional static key/value bindings.
- * @param options - Optional redaction and custom serializers.
- * @returns Pre-serialized JSON fragment with trailing comma, or `''`.
- */
-export function serializeBindings(
-  base?: Record<string, unknown>,
-  options?: SerializeFieldsOptions,
-): string {
-  if (!base) return ''
-  return serializeFieldsFragment(base, options)
-}
-
-/**
  * Parameters for formatting a single NDJSON log line.
  */
-export interface FormatJsonLineParams {
+interface FormatJsonLineParams {
   level: LogLevel
   baseFragment: string
   timestamp?: TimestampOption
@@ -282,10 +265,6 @@ function buildLinePrefix(level: LogLevel, timestamp: TimestampOption): string {
 }
 
 type Fields = Record<string, unknown>
-
-function parseFragment(fragment: string): Fields {
-  return fragment ? JSON.parse(`{${fragment.slice(0, -1)}}`) : {}
-}
 
 export function prepareRecord(
   base: Fields | undefined,
@@ -367,15 +346,4 @@ export function formatBoundJson(
   }
   const record = prepareRecord(base, params)
   return renderJson(level, timestamp, fieldsFragment(record.fields), record.msg)
-}
-
-/** Format a complete NDJSON record from a serialized base and dynamic fields. */
-export function formatJsonLine(params: FormatJsonLineParams): string {
-  const record = prepareRecord(parseFragment(params.baseFragment), params)
-  return renderJson(
-    params.level,
-    params.timestamp ?? 'iso',
-    fieldsFragment(record.fields),
-    record.msg,
-  )
 }

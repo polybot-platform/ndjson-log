@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import {
+  copyFileSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -8,7 +9,8 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
+import ts from 'typescript'
 
 const root = mkdtempSync(join(tmpdir(), 'ndjson-consumer-'))
 const project = join(root, 'project')
@@ -22,6 +24,45 @@ function run(command, args, cwd = project) {
     env: { ...process.env, NODE_PATH: '' },
   })
 }
+// The consumer's named imports are the inventory of supported types and values.
+// Inspect the package TypeScript actually resolved in the isolated project.
+function checkDeclarations(path) {
+  const program = ts.createProgram([path], {
+    module: ts.ModuleKind.NodeNext,
+    target: ts.ScriptTarget.ES2022,
+    noEmit: true,
+    strict: true,
+    verbatimModuleSyntax: true,
+    types: [],
+  })
+  const diagnostics = ts.getPreEmitDiagnostics(program)
+  assert.equal(
+    diagnostics.length,
+    0,
+    ts.formatDiagnostics(diagnostics, {
+      getCanonicalFileName: (name) => name,
+      getCurrentDirectory: () => project,
+      getNewLine: () => '\n',
+    }),
+  )
+  const source = program.getSourceFile(path)
+  const declaration = source.statements.find(ts.isImportDeclaration)
+  const imports = declaration.importClause.namedBindings.elements
+  const checker = program.getTypeChecker()
+  const entry = checker.getSymbolAtLocation(declaration.moduleSpecifier)
+  const declared = checker
+    .getExportsOfModule(entry)
+    .map((symbol) => symbol.name)
+  assert.deepEqual(
+    declared.sort(),
+    imports.map((item) => item.name.text).sort(),
+  )
+  return imports
+    .filter((item) => !item.isTypeOnly)
+    .map((item) => item.name.text)
+    .sort()
+}
+
 try {
   mkdirSync(project)
   mkdirSync(isolated)
@@ -56,25 +97,8 @@ try {
     '--no-fund',
     join(root, pack.filename),
   ])
-  writeFileSync(
-    join(project, 'consumer.mts'),
-    `
- import {createLogger,type Logger,createBatchDestination} from 'ndjson-log'
- const log:Logger=createLogger({destinations:[createBatchDestination({send:async lines=>{lines.map(line=>JSON.parse(line))}})]})
- log.child({key:'value'}).info('ok')
- await log.flushAsync({timeoutMs:1000})
- `,
-  )
-  run(process.execPath, [
-    resolve('node_modules/typescript/bin/tsc'),
-    '--noEmit',
-    '--strict',
-    '--module',
-    'NodeNext',
-    '--target',
-    'ES2022',
-    'consumer.mts',
-  ])
+  copyFileSync('scripts/consumer.mts', join(project, 'consumer.mts'))
+  const expected = checkDeclarations(join(project, 'consumer.mts'))
   writeFileSync(
     join(project, 'consumer.mjs'),
     `
@@ -88,14 +112,18 @@ try {
   writeFileSync(
     join(project, 'manifest.mjs'),
     `
+ import * as api from 'ndjson-log'
  import {createRequire} from 'node:module'
  import assert from 'node:assert/strict'
+ const expected = ${JSON.stringify(expected)}
+ assert.deepEqual(Object.keys(api).sort(),expected)
+ for(const key of expected)assert.equal(typeof api[key],'function')
  const pkg=createRequire(import.meta.url)('ndjson-log/package.json')
+ assert.deepEqual(Object.keys(pkg.exports).sort(),['.','./package.json'])
  assert.deepEqual(pkg.dependencies??{},{})
  assert.deepEqual(pkg.optionalDependencies??{},{})
  `,
   )
-  run(process.execPath, ['manifest.mjs'])
   function check(output) {
     const lines = output.trimEnd().split(/\r?\n/)
     assert.equal(lines.length, 2)
@@ -118,6 +146,7 @@ try {
   assert.ok(example, 'missing offline shutdown example')
   writeFileSync(join(project, 'shutdown.mjs'), example)
   for (const runtime of [process.execPath, 'bun']) {
+    run(runtime, ['manifest.mjs'])
     check(run(runtime, ['consumer.mjs']))
     const result = spawnSync(runtime, ['shutdown.mjs'], {
       cwd: project,

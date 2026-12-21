@@ -1,10 +1,7 @@
 import assert from 'node:assert/strict'
 import { it } from 'node:test'
-import {
-  createLogger,
-  createPrettyDestination,
-  serializeValueSafe,
-} from '../dist/index.js'
+import { createLogger, createPrettyDestination } from '../dist/index.js'
+import { serializeValueSafe } from '../dist/serialize.js'
 
 function capture(options = {}, multi = true) {
   const json = [],

@@ -1,6 +1,5 @@
 import type { LogLevel } from './levels.js'
-import type { CompiledRedactor } from './redact.js'
-import { prepareRecord, type Serializers, snapshot } from './serialize.js'
+import type { prepareRecord } from './serialize.js'
 
 /**
  * Configuration options for the in-process ANSI pretty formatter.
@@ -12,20 +11,6 @@ export interface PrettyOptions {
   ignore?: readonly string[]
   /** Field name rendered inline in brackets before the message (e.g. `'requestId'`). */
   inlineField?: string
-}
-
-/**
- * Inputs passed to the pretty line formatter.
- */
-export interface FormatPrettyLineParams {
-  level: LogLevel
-  base?: Record<string, unknown>
-  mixinFields?: Record<string, unknown>
-  fields?: Record<string, unknown> | Error
-  msg?: string
-  options?: PrettyOptions
-  redactor?: CompiledRedactor
-  serializers?: Serializers
 }
 
 const ANSI_RESET = '\x1b[0m'
@@ -73,19 +58,6 @@ function getLocalTime(): string {
     lastLocalTime = `${pad(d.getHours(), 2)}:${pad(d.getMinutes(), 2)}:${pad(d.getSeconds(), 2)}.${pad(d.getMilliseconds(), 3)}`
   }
   return lastLocalTime
-}
-
-/**
- * Formats a log entry into a human-readable, optionally ANSI-colorized line.
- * Runs in-process with zero worker threads or external dependencies on both
- * Bun and Node.js.
- *
- * @param params - Log entry values and pretty options.
- * @returns Formatted line ending with `\n`.
- */
-export function formatPrettyLine(params: FormatPrettyLineParams): string {
-  const base = params.base && snapshot(params.base, params)
-  return renderPretty(params.level, prepareRecord(base, params), params.options)
 }
 
 export function renderPretty(

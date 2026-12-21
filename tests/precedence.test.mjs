@@ -1,11 +1,6 @@
 import assert from 'node:assert/strict'
 import { it } from 'node:test'
-import {
-  createLogger,
-  createPrettyDestination,
-  formatJsonLine,
-  serializeBindings,
-} from '../dist/index.js'
+import { createLogger, createPrettyDestination } from '../dist/index.js'
 
 function capture(options, pretty = false) {
   const json = [],
@@ -92,13 +87,13 @@ it('protects reserved fields and escaped keys on the single JSON path', () => {
   assert.equal(JSON.parse(json[1]).msg, 'fallback')
   assert.equal(JSON.parse(json[1]).level, 'warn')
 })
-it('resolves conflicts in the exported formatter without changing nested fields', () => {
-  const line = formatJsonLine({
-    level: 'info',
+it('resolves conflicts in logger output without changing nested fields', () => {
+  const { log, json } = capture({
     timestamp: false,
-    baseFragment: serializeBindings({ level: 'other', same: 1 }),
-    fields: { same: 2, inner: { level: 'nested' } },
+    base: { level: 'other', same: 1 },
   })
+  log.info({ same: 2, inner: { level: 'nested' } })
+  const [line] = json
   assert.equal(line.split('"same":').length, 2)
   assert.deepEqual(JSON.parse(line), {
     level: 'info',

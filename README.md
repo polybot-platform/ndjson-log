@@ -53,7 +53,52 @@ Both buffered writers use a 4,096 threshold on ASCII inputs. ndjson-log groups s
 
 [Reproduction commands and methodology](https://github.com/polybot-platform/ndjson-log/blob/f009c1ba240cde13afd37f23c56821da3e3cfcdb/bench/README.md) · [Bun samples](https://github.com/polybot-platform/ndjson-log/blob/f009c1ba240cde13afd37f23c56821da3e3cfcdb/bench/results/bun.json) · [Node samples](https://github.com/polybot-platform/ndjson-log/blob/f009c1ba240cde13afd37f23c56821da3e3cfcdb/bench/results/node.json) · [Latency samples](https://github.com/polybot-platform/ndjson-log/blob/f009c1ba240cde13afd37f23c56821da3e3cfcdb/bench/results/latency.json)
 
-## Features & API
+## Public API
+
+Import named exports from `ndjson-log`. The supported API covers creating loggers, configuring destinations and connecting custom writers. The only other package entry point is `ndjson-log/package.json` for metadata. Files under `dist/` are private.
+
+| Purpose | Runtime exports | TypeScript types |
+|---|---|---|
+| Logging | `createLogger` | `Logger`, `LoggerOptions`, `LogFn`, `LogLevel`, `LogLevelWithSilent` |
+| Record options | Configured on the logger | `TimestampOption`, `RedactConfig`, `Serializers` |
+| Output destinations | `createStdoutDestination`, `createFileDestination`, `createPrettyDestination`, `createBatchDestination` | `DestinationConfig`, `PrettyOptions`, `BatchDestinationOptions` |
+| Writers | `createStdoutWriter`, `createFileWriter`, `createFdWriter` | `LogWriter`, `StdoutWriterOptions`, `FileWriterOptions`, `FdWriterOptions` |
+
+A destination selects a format and optional minimum level. Its writer receives the formatted text. Use a custom writer to capture complete records while keeping the logger's serialization, field precedence and redaction rules.
+
+```ts
+import { createLogger, type LogWriter } from 'ndjson-log'
+
+const lines: string[] = []
+const writer: LogWriter = {
+  write(line) { lines.push(line) },
+  flush() {},
+  close() {},
+}
+const logger = createLogger({
+  redact: ['token'],
+  destinations: [{ kind: 'json', writer }],
+})
+
+logger.info({ token: 'example' }, 'Captured')
+logger.close()
+console.log(JSON.parse(lines[0]).token) // [REDACTED]
+```
+
+### Migrating from early builds
+
+The following implementation details were removed from the package entry point before 1.0. Direct imports of these names will break. The logger methods and destination factories are unchanged.
+
+| Former exports | Migration |
+|---|---|
+| `LOG_LEVELS`, `LOG_LEVEL_WEIGHTS` | Use `LogLevel` or `LogLevelWithSilent` for typing and `logger.isLevelEnabled(level)` for the logger threshold. Keep an application-owned list if you need to enumerate levels. |
+| `LEVEL_JSON_PREFIX`, `LEVEL_JSON_EPOCH_PREFIX`, `LEVEL_JSON_NO_TIME_PREFIX`, `getIsoTimestamp` | Set `timestamp` to `'iso'`, `'epoch'` or `false`. For a standalone UTC timestamp use `new Date().toISOString()`. |
+| `formatJsonLine`, `FormatJsonLineParams`, `serializeBindings`, `serializeFieldsFragment`, `SerializeFieldsOptions` | Use `base`, `child()` and per-call fields. Capture complete lines as above. Partial JSON fragments have no public equivalent. |
+| `formatPrettyLine`, `FormatPrettyLineParams` | Pass the writer to `createPrettyDestination({ writer, colorize: false })` and use `PrettyOptions` for formatting. |
+| `compileRedactor`, `CompiledRedactor`, `redactObject` | Pass a `RedactConfig` as `createLogger({ redact })`. Redaction applies to log output. There is no standalone object redaction API. |
+| `serializeError`, `serializeValueSafe` | Call `logger.error(err)` or log structured fields. Supply `serializers` for field-specific conversions. For a plain record, parse a captured JSON line. |
+
+## Logger configuration
 
 ### Levels & Dynamic Level Changes
 

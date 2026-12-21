@@ -424,35 +424,7 @@ export {
   type LogWriter,
   type StdoutWriterOptions,
 } from './destinations.js'
-export {
-  LEVEL_JSON_EPOCH_PREFIX,
-  LEVEL_JSON_NO_TIME_PREFIX,
-  LEVEL_JSON_PREFIX,
-  LOG_LEVEL_WEIGHTS,
-  LOG_LEVELS,
-  type LogLevel,
-  type LogLevelWithSilent,
-} from './levels.js'
-export {
-  type FormatPrettyLineParams,
-  formatPrettyLine,
-  type PrettyOptions,
-} from './pretty.js'
-export {
-  type CompiledRedactor,
-  compileRedactor,
-  type RedactConfig,
-  redactObject,
-} from './redact.js'
-export {
-  type FormatJsonLineParams,
-  formatJsonLine,
-  getIsoTimestamp,
-  type SerializeFieldsOptions,
-  type Serializers,
-  serializeBindings,
-  serializeError,
-  serializeFieldsFragment,
-  serializeValueSafe,
-  type TimestampOption,
-} from './serialize.js'
+export type { LogLevel, LogLevelWithSilent } from './levels.js'
+export type { PrettyOptions } from './pretty.js'
+export type { RedactConfig } from './redact.js'
+export type { Serializers, TimestampOption } from './serialize.js'
