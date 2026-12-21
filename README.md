@@ -39,21 +39,55 @@ Strings are messages. Pass a record to add top-level fields, or an `Error` to po
 
 ## Benchmarks
 
-The table shows **records per second** for the packed `ndjson-log` 0.1.0 and Pino 10.4.0 on Linux x64 (Intel Core Ultra 5 125H). Each round writes 10,000 records to a fresh temporary file. Rates use the median elapsed time of 25 rounds, five in each of five processes after two warmups, including drain, file sync and close. The ndjson-log benchmark explicitly calls `fsync`. The logger itself does not.
+We compared the packed ndjson-log 0.1.1 with Pino 10.4.0 on Bun 1.4.5 and Node 26.15.1 (Linux x64, Intel Core Ultra 5 125H). Each percentage shows the change relative to Pino for the same runtime and workload.
 
-| Workload | Bun 1.5.0 ndjson-log | Bun Pino | Node 24.12.0 ndjson-log | Node Pino |
-|---|---:|---:|---:|---:|
-| Structured request, sync | 598,052 | 335,488 | 431,886 | 261,072 |
-| Structured request, buffered | 801,934 | 312,759 | 553,565 | 214,325 |
-| Request with mixin, sync | 521,959 | 292,890 | 372,633 | 249,244 |
-| Error, sync | 418,172 | 258,447 | 265,655 | 173,120 |
-| Pretty, sync | 481,753 | 133,077 | 281,988 | 65,787 |
+### Throughput (records per second)
+
+Higher is better. Each round writes 10,000 records to a fresh temporary file. Rates use the median elapsed time of 25 rounds, five in each of five processes after two warmups, including drain, file sync and close. The ndjson-log benchmark explicitly calls `fsync`. The logger itself does not.
+
+| Runtime | Workload | ndjson-log | Pino | Change vs. Pino |
+|---|---|---:|---:|---:|
+| Bun | Request, sync | 593,451 | 307,748 | +92.8% |
+| Bun | Request, buffered | 810,046 | 295,699 | +173.9% |
+| Bun | Request with mixin, sync | 511,889 | 273,837 | +86.9% |
+| Bun | Error, sync | 412,456 | 233,858 | +76.4% |
+| Bun | Pretty, sync | 423,680 | 116,139 | +264.8% |
+| Node | Request, sync | 514,650 | 301,833 | +70.5% |
+| Node | Request, buffered | 685,505 | 290,998 | +135.6% |
+| Node | Request with mixin, sync | 428,031 | 258,424 | +65.6% |
+| Node | Error, sync | 323,320 | 191,246 | +69.1% |
+| Node | Pretty, sync | 288,747 | 76,511 | +277.4% |
+
+### Process memory (RSS in MiB)
+
+Lower is better. For buffered requests, median RSS was **16.7% lower on Bun** and **36.4% lower on Node**. For synchronous requests on Bun, it was **4.2% higher**.
+
+| Runtime | Workload | ndjson-log | Pino | Change vs. Pino |
+|---|---|---:|---:|---:|
+| Bun | Request, sync | 68.3 | 65.6 | +4.2% |
+| Bun | Request, buffered | 63.1 | 75.8 | -16.7% |
+| Bun | Request with mixin, sync | 68.2 | 64.9 | +5.2% |
+| Bun | Error, sync | 63.1 | 64.8 | -2.7% |
+| Bun | Pretty, sync | 67.0 | 76.5 | -12.5% |
+| Node | Request, sync | 63.5 | 68.3 | -7.1% |
+| Node | Request, buffered | 65.8 | 103.4 | -36.4% |
+| Node | Request with mixin, sync | 63.5 | 68.5 | -7.3% |
+| Node | Error, sync | 64.3 | 69.5 | -7.5% |
+| Node | Pretty, sync | 62.8 | 78.2 | -19.8% |
+
+RSS includes the runtime and the rest of the process. We sampled it after drain and close in the same 25 rounds without forcing garbage collection. Percentages use median byte counts before rounding to MiB. These snapshots cannot tell you peak memory or how much memory your application will save.
+
+The [50,000-record memory benchmark](https://github.com/polybot-platform/ndjson-log/blob/v0.1.1/bench/README.md#memory-during-a-burst) also measures RSS during writes and after garbage collection.
+
+The [0.1.0 and 0.1.1 comparison](https://github.com/polybot-platform/ndjson-log/blob/v0.1.1/bench/README.md#batch-and-optional-field-results) measures batch delivery, queue overflow and optional fields separately.
+
+### Workload details
 
 The JSON cases use ISO timestamps, string levels, environment and PID. The request includes five HTTP and tenant fields. The mixin adds a request ID from `AsyncLocalStorage`. The error case reuses one error per process. Pretty printing runs in-process with colors disabled and uses pino-pretty 13.2.0 for Pino.
 
-Both buffered writers use a 4,096 threshold on ASCII inputs. ndjson-log groups synchronous writes. Pino schedules asynchronous writes. File throughput depends on storage and workload. For request latency, memory snapshots and dropped records under load, see the [overload measurements](https://github.com/polybot-platform/ndjson-log/blob/c87e5660c0f730c40e26e1ca36168bd0a4025acb/bench/README.md#recorded-overload-results).
+Both buffered writers use a 4,096 threshold on ASCII inputs. ndjson-log groups synchronous writes. Pino schedules asynchronous writes. File throughput depends on storage and workload. For request latency, memory snapshots and dropped records under load, see the [overload measurements](https://github.com/polybot-platform/ndjson-log/blob/v0.1.1/bench/README.md#recorded-overload-results).
 
-[Reproduction commands and methodology](https://github.com/polybot-platform/ndjson-log/blob/c87e5660c0f730c40e26e1ca36168bd0a4025acb/bench/README.md) · [Bun samples](https://github.com/polybot-platform/ndjson-log/blob/c87e5660c0f730c40e26e1ca36168bd0a4025acb/bench/results/bun.json) · [Node samples](https://github.com/polybot-platform/ndjson-log/blob/c87e5660c0f730c40e26e1ca36168bd0a4025acb/bench/results/node.json) · [Latency samples](https://github.com/polybot-platform/ndjson-log/blob/c87e5660c0f730c40e26e1ca36168bd0a4025acb/bench/results/latency.json)
+[Reproduction commands and methodology](https://github.com/polybot-platform/ndjson-log/blob/v0.1.1/bench/README.md) · [Bun samples](https://github.com/polybot-platform/ndjson-log/blob/v0.1.1/bench/results/bun.json) · [Node samples](https://github.com/polybot-platform/ndjson-log/blob/v0.1.1/bench/results/node.json) · [Latency samples](https://github.com/polybot-platform/ndjson-log/blob/v0.1.1/bench/results/latency.json)
 
 ## Public API
 

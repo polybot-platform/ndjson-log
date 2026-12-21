@@ -1,6 +1,6 @@
 # Reproducing the logger benchmarks
 
-Use a clean checkout, Node 20 or later, npm, and Bun on PATH. The published runs used Linux x64, Node 24.12.0, Bun 1.5.0 and npm 11.19.0. Allow loopback networking, child processes and at least 200 MiB of temporary space. Run one suite at a time on an idle machine. Disk speed, pipe capacity, scheduling and runtime versions affect the measurements.
+Use a clean checkout, Node 20 or later, npm, and Bun on PATH. The published runs used Linux x64, Node 26.15.1, Bun 1.4.5 and npm 11.21.3. Allow loopback networking, child processes and at least 200 MiB of temporary space. Run one suite at a time on an idle machine. Disk speed, pipe capacity, scheduling and runtime versions affect the measurements.
 
 From the repository root, run
 
@@ -12,6 +12,7 @@ cd ..
 npm run bench:prepare
 node bench/run.mjs
 node bench/latency.mjs
+node bench/memory.mjs
 ```
 
 Preparation builds the project, packs the npm artifact and installs it offline under `bench/fixture/node_modules`. Repeat it after source changes. Both runtimes load `ndjson-log` through the package export. Pino 10.4.0 and pino-pretty 13.2.0 are installed only in the benchmark project. Scripts overwrite the JSON files under [results](results/).
@@ -27,6 +28,25 @@ Preparation builds the project, packs the npm artifact and installs it offline u
 - Startup measures a fresh process through import, creation, one structured write, drain, reporting and exit, including process overhead. Memory is sampled after draining, in bytes, without forcing GC. RSS and heap are snapshots, not peak usage.
 - Bundle size counts minified Bun output bytes for a minimal logger entry point. It excludes the runtime and external transports. Both result files include the same Bun build measurement.
 
+## Memory during a burst
+
+[Memory samples](results/memory.json) come from five fresh processes per runtime, logger and mode. Each writes 50,000 structured requests to a file in one synchronous loop using the throughput fixture. The parent checks every output record. In buffered mode Pino can queue asynchronous writes until the loop yields, while ndjson-log writes synchronous groups during the loop. Applications that yield between requests may behave differently.
+
+All values are medians in MiB. Each trial requests garbage collection after setup and again one event-loop turn after drain and close. We sample every 5,000 records without yielding. The highest of those ten RSS samples can miss short peaks. The README uses separate 10,000-record throughput trials without forced collection.
+
+| Runtime | Mode | Logger | Ready RSS | Highest sampled writing RSS | Closed RSS | After GC RSS | After GC heap used |
+|---|---|---|---:|---:|---:|---:|---:|
+| Bun | sync | ndjson-log | 36.9 | 66.5 | 66.0 | 58.7 | 0.8 |
+| Bun | sync | pino | 40.5 | 66.6 | 63.9 | 59.3 | 1.4 |
+| Bun | buffered | ndjson-log | 36.9 | 62.1 | 62.3 | 56.9 | 0.8 |
+| Bun | buffered | pino | 40.6 | 72.9 | 78.3 | 56.9 | 1.4 |
+| Node | sync | ndjson-log | 52.9 | 63.4 | 63.4 | 63.4 | 4.8 |
+| Node | sync | pino | 57.0 | 68.1 | 68.1 | 68.1 | 5.4 |
+| Node | buffered | ndjson-log | 52.9 | 64.7 | 64.3 | 64.4 | 4.9 |
+| Node | buffered | pino | 56.8 | 103.3 | 113.4 | 113.5 | 5.4 |
+
+RSS and heap used come from `process.memoryUsage()`. The raw samples also include JavaScriptCore heap and object counts from `bun:jsc` on Bun and V8 heap and external memory statistics from `node:v8` on Node. Compare within a runtime. The engines account for memory differently, and an allocator may keep resident pages after objects are collected.
+
 ## Latency under overload
 
 [Latency results](results/latency.json) contain three fresh processes per runtime and scenario. The HTTP server and four concurrent fetch clients share one event loop. After 20 warmup requests without logging, each trial issues 8,000 measured requests with four logging calls per request and a 1 KiB string field. The disabled baseline makes the same calls at the silent level.
@@ -41,12 +61,12 @@ Medians across three trials per row on the same Linux host as the throughput run
 
 | Runtime | Scenario | Request p95 / p99 (ms) | Loop delay p95 / p99 (ms) | Received | Dropped | Time per batch (ms) | Drain (ms) | RSS (MiB) |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| Bun | disabled | 0.12 / 0.26 | 0.08 / 0.61 | 0 | 0 | n/a | 0.4 | 62.9 |
-| Bun | stdout | 0.19 / 0.54 | 0.66 / 2.55 | 5,462 | 26,538 | n/a | 508.6 | 78.5 |
-| Bun | batch | 0.19 / 0.44 | 0.19 / 0.64 | 1,792 | 30,208 | 10.19 | 84.5 | 74.6 |
-| Node | disabled | 1.28 / 2.92 | 0.48 / 3.62 | 0 | 0 | n/a | 0.2 | 250.1 |
-| Node | stdout | 1.19 / 3.00 | 0.49 / 4.17 | 14,813 | 17,187 | n/a | 505.2 | 256.2 |
-| Node | batch | 1.09 / 2.45 | 0.41 / 3.76 | 8,192 | 23,808 | 10.19 | 84.3 | 242.5 |
+| Bun | disabled | 0.13 / 0.23 | 0.10 / 0.66 | 0 | 0 | n/a | 0.3 | 78.0 |
+| Bun | stdout | 0.19 / 0.62 | 0.33 / 0.60 | 4,015 | 27,985 | n/a | 814.8 | 84.7 |
+| Bun | batch | 0.18 / 0.51 | 0.39 / 0.85 | 1,792 | 30,208 | 10.20 | 87.2 | 88.2 |
+| Node | disabled | 0.90 / 2.31 | 0.52 / 2.88 | 0 | 0 | n/a | 0.2 | 199.0 |
+| Node | stdout | 1.06 / 3.00 | 0.62 / 2.72 | 10,148 | 21,852 | n/a | 518.2 | 218.2 |
+| Node | batch | 1.05 / 2.86 | 0.53 / 2.85 | 7,188 | 24,812 | 10.21 | 88.6 | 198.7 |
 
 ## Serialization and queue microbenchmarks
 
@@ -54,11 +74,37 @@ Run `npm run bench:prepare` from the repository root after changing source, then
 `node bench/fixture/hardening.mjs` and `bun bench/fixture/hardening.mjs`.
 Each JSON line reports five elapsed times and their median in milliseconds for
 50,000 operations after two warmups. Lower times are faster. Serialization uses
-an in-memory sink. Queue tests block one sender, fill the queue, then measure
+an in-memory sink. The optional case includes two undefined request fields.
+Batch tests format a request with a 128-character ASCII or Unicode payload
+and deliver it to a synchronous sender in groups of 64. Queue tests write the
+payload directly, block one sender, fill the queue, then measure
 writes that evict the oldest waiting line. These timings exclude I/O and drain.
-Use `--serialization-only` to skip the queues. For historical packages that
+Use `--serialization-only` or `--queue-only` to isolate either group. For historical packages that
 omit nested errors, `--legacy` skips the nested error assertion, so their error
 timings compare different output.
+
+### Batch and optional field results
+
+[Raw timings](results/performance.json) compare the compiled JavaScript from 0.1.0 and 0.1.1 using the same 0.1.1 hardening script. To reproduce, run the script against each build by changing its package import to the corresponding absolute `dist/index.js` path. Run five process pairs per runtime, alternating which version goes first. Each cell is the median of the five process medians in milliseconds per 50,000 operations. Negative changes mean less time. Small differences can reflect run-to-run variation.
+
+| Runtime | Case | 0.1.0 (ms) | 0.1.1 (ms) | Change |
+|---|---|---:|---:|---:|
+| Bun | optional | 10.97 | 10.54 | -3.9% |
+| Bun | batch-ascii | 28.75 | 25.75 | -10.5% |
+| Bun | queue-ascii-512 | 3.12 | 1.97 | -36.7% |
+| Bun | queue-ascii-10000 | 4.25 | 2.93 | -30.9% |
+| Bun | batch-unicode | 36.52 | 37.12 | +1.7% |
+| Bun | queue-unicode-512 | 5.85 | 3.79 | -35.2% |
+| Bun | queue-unicode-10000 | 6.05 | 3.74 | -38.1% |
+| Node | optional | 20.38 | 20.45 | +0.3% |
+| Node | batch-ascii | 34.49 | 34.08 | -1.2% |
+| Node | queue-ascii-512 | 4.40 | 2.62 | -40.6% |
+| Node | queue-ascii-10000 | 4.79 | 3.27 | -31.7% |
+| Node | batch-unicode | 47.63 | 43.83 | -8.0% |
+| Node | queue-unicode-512 | 8.01 | 4.57 | -42.9% |
+| Node | queue-unicode-10000 | 8.04 | 4.53 | -43.6% |
+
+The batch cases include formatting and an immediately available sender. The queue cases measure evictions with a stalled sender. The queue caches four bytes of length metadata per allocated slot (about 39 KiB at the default 10,000-slot limit). File benchmarks do not use this queue.
 
 ### Request context and Bun file writes
 
