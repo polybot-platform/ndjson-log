@@ -345,6 +345,18 @@ describe('ndjson-log file, buffered, and batch destinations', () => {
     const afterAppend = readFileSync(logPath, 'utf8').trim().split('\n')
     assert.equal(afterAppend.length, 2)
     assert.equal(JSON.parse(afterAppend[1]).msg, 'third')
+    const reopened = createLogger({
+      destinations: [createFileDestination({ path: logPath })],
+    })
+    reopened.info('fourth')
+    reopened.close()
+    assert.deepEqual(
+      readFileSync(logPath, 'utf8')
+        .trim()
+        .split('\n')
+        .map((line) => JSON.parse(line).msg),
+      ['second', 'third', 'fourth'],
+    )
   })
 
   it('buffers writes when sync is false and flushes on threshold or flush()', () => {

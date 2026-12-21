@@ -188,6 +188,8 @@ const logger = createLogger({
 
 ### Stdout and file delivery
 
+File writers append by default. If you relied on the previous default of clearing the file at startup, set `append: false` explicitly. Opening a file in that mode immediately truncates it.
+
 Set `sync: false` to buffer writes until `minLength` or `flushIntervalMs` is reached. Both modes use `writeSync`, so a blocking descriptor can still block the event loop.
 
 Short writes resume at the next UTF-8 byte. On a transient stall, the writer retries up to ten times with exponential delays from 1 to 512 ms, resetting on progress. While stalled it retains up to 4 MiB and drops incoming chunks that would exceed the limit. Retry exhaustion drops pending data. Permanent failures and abandoned partial writes disable that writer to avoid appending to an incomplete record. Other destinations continue receiving logs.
@@ -195,6 +197,28 @@ Short writes resume at the next UTF-8 byte. On a transient stall, the writer ret
 - Pass `onError(error, droppedBytes)` to stdout, file or descriptor writers to observe failures. The default emits one warning per writer. Opening a file can still throw.
 - For a custom destination, set `onWriterError(error)` on the destination to observe exceptions from its writer, including rejected drains. The default warns once per destination.
 - Stop logging, then `await logger.flushAsync()` before `logger.close()`. A drain completes after delivery or reported failure. Synchronous `flush()` initiates retries and `close()` makes a final attempt without waiting for retries.
+
+### Graceful shutdown
+
+Stop accepting work, let active requests finish logging, then drain and close the root logger. For example, call this function from your application's shutdown handler after handling SIGTERM or SIGINT.
+
+```ts
+async function shutdownLogs() {
+  try {
+    await logger.flushAsync({ timeoutMs: 5000 })
+  } catch (error) {
+    console.error('Log drain timed out', error)
+  } finally {
+    logger.close()
+  }
+}
+```
+
+- `flush()` attempts buffered writes and requests batch dispatch. It returns before pending retries or asynchronous sends finish.
+- `flushAsync()` waits for retained work. Concurrent batch writes can extend the drain. Other destinations can buffer new records after their own drain finishes. Stop producers first.
+- A timeout rejects that wait only. It cannot interrupt a blocking write or cancel a send. Give network requests their own cancellation deadlines. Without a timeout a stalled sender can leave the drain pending indefinitely.
+- Root `close()` stops new records and asks batch writers to dispatch retained lines as capacity permits. It does not await delivery.
+- On natural exit, buffered file and stdout writers attempt a final flush via `beforeExit`. Batch timers are unreferenced. Explicit `process.exit()`, unhandled termination signals and forced shutdown can lose logs. The library installs no signal handlers.
 
 ### Shipping to Datadog, Splunk, Graylog, Loki, or Axiom
 

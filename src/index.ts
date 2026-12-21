@@ -77,7 +77,7 @@ export interface Logger {
   /** Synchronously flushes all destinations (triggers immediate dispatch for batch destinations). */
   flush(): void
   /** Flushes all destinations and awaits completion of any async batch transports. */
-  flushAsync(): Promise<void>
+  flushAsync(options?: { timeoutMs?: number }): Promise<void>
   /** Flushes and closes all owned destinations. */
   close(): void
 }
@@ -290,8 +290,17 @@ function buildLogger(state: InternalLoggerState): Logger {
         }
       }
     },
-    async flushAsync(): Promise<void> {
-      await Promise.all(
+    async flushAsync({ timeoutMs } = {}): Promise<void> {
+      if (
+        timeoutMs !== undefined &&
+        (!Number.isInteger(timeoutMs) ||
+          timeoutMs < 1 ||
+          timeoutMs > 2147483647)
+      )
+        throw new RangeError(
+          'timeoutMs must be an integer between 1 and 2147483647',
+        )
+      const drain = Promise.all(
         writers.map(async (dest) => {
           try {
             if (dest.writer.flushAsync) await dest.writer.flushAsync()
@@ -301,6 +310,24 @@ function buildLogger(state: InternalLoggerState): Logger {
           }
         }),
       )
+      if (timeoutMs === undefined) {
+        await drain
+        return
+      }
+      let timer: ReturnType<typeof setTimeout> | undefined
+      try {
+        await Promise.race([
+          drain,
+          new Promise<never>((_, reject) => {
+            timer = setTimeout(
+              () => reject(new Error('Log drain timed out')),
+              timeoutMs,
+            )
+          }),
+        ])
+      } finally {
+        clearTimeout(timer)
+      }
     },
     close(): void {
       if (state.isChild) {

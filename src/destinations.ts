@@ -285,7 +285,7 @@ export function createStdoutWriter(options?: StdoutWriterOptions): LogWriter {
 export interface FileWriterOptions extends StdoutWriterOptions {
   /** Destination file path. */
   path: string
-  /** Append to an existing file instead of truncating on open. Defaults to `false`. */
+  /** Append to an existing file instead of truncating on open. Defaults to `true`. */
   append?: boolean
   /** Recursively create parent directories before opening. Defaults to `false`. */
   mkdir?: boolean
@@ -302,7 +302,7 @@ export function createFileWriter(options: FileWriterOptions): LogWriter {
   if (options.mkdir) {
     mkdirSync(dirname(options.path), { recursive: true })
   }
-  const fd = openSync(options.path, options.append ? 'a' : 'w')
+  const fd = openSync(options.path, options.append === false ? 'w' : 'a')
   return createFdWriter({
     fd,
     closeOnExit: true,
