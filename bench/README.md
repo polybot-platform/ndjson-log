@@ -37,16 +37,16 @@ The request timer includes reading the response. Event-loop delay measures exces
 
 ### Recorded overload results
 
-Medians across three trials per row on the same Linux host as the throughput runs. Each enabled trial attempted 32,000 records. All requests succeeded and no batch send failed. Faster completion of the HTTP load gives the slow collector less time to catch up, so compare latency together with delivered counts.
+Medians across three trials per row on the same Linux host as the throughput runs. Each enabled trial attempted 32,000 records. All requests succeeded and no batch send failed. Faster completion of the HTTP load gives the slow collector less time to catch up, so compare latency together with delivered counts. Time per batch shows delivery speed independently of load duration. It is load plus drain time divided by the number of 64-record batches received, and includes the collector's 10 ms wait.
 
-| Runtime | Scenario | Request p95 / p99 (ms) | Loop delay p95 / p99 (ms) | Received | Dropped | Drain (ms) | RSS (MiB) |
-|---|---|---:|---:|---:|---:|---:|---:|
-| Bun | disabled | 0.12 / 0.28 | 0.11 / 0.52 | 0 | 0 | 0.3 | 63.4 |
-| Bun | stdout | 0.16 / 0.55 | 0.70 / 1.26 | 5,519 | 26,481 | 506.7 | 78.1 |
-| Bun | batch | 0.19 / 0.41 | 0.26 / 0.61 | 1,856 | 30,144 | 88.4 | 74.5 |
-| Node | disabled | 1.03 / 2.39 | 0.39 / 3.66 | 0 | 0 | 0.2 | 248.7 |
-| Node | stdout | 1.24 / 2.99 | 0.47 / 3.58 | 14,876 | 17,124 | 504.6 | 255.1 |
-| Node | batch | 1.14 / 2.53 | 0.36 / 3.64 | 8,128 | 23,872 | 86.7 | 250.1 |
+| Runtime | Scenario | Request p95 / p99 (ms) | Loop delay p95 / p99 (ms) | Received | Dropped | Time per batch (ms) | Drain (ms) | RSS (MiB) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Bun | disabled | 0.12 / 0.28 | 0.11 / 0.52 | 0 | 0 | n/a | 0.3 | 63.4 |
+| Bun | stdout | 0.16 / 0.55 | 0.70 / 1.26 | 5,519 | 26,481 | n/a | 506.7 | 78.1 |
+| Bun | batch | 0.19 / 0.41 | 0.26 / 0.61 | 1,856 | 30,144 | 10.16 | 88.4 | 74.5 |
+| Node | disabled | 1.03 / 2.39 | 0.39 / 3.66 | 0 | 0 | n/a | 0.2 | 248.7 |
+| Node | stdout | 1.24 / 2.99 | 0.47 / 3.58 | 14,876 | 17,124 | n/a | 504.6 | 255.1 |
+| Node | batch | 1.14 / 2.53 | 0.36 / 3.64 | 8,128 | 23,872 | 10.18 | 86.7 | 250.1 |
 
 ## Serialization and queue microbenchmarks
 
