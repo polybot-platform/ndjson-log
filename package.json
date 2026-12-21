@@ -24,7 +24,10 @@
     "nodejs",
     "pino-alternative",
     "zero-dependency",
-    "pretty-print"
+    "pretty-print",
+    "jsonl",
+    "typescript",
+    "observability"
   ],
   "types": "./dist/index.d.ts",
   "exports": {
