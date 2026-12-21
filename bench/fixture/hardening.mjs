@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { AsyncLocalStorage } from 'node:async_hooks'
 import {
   createBatchDestination,
   createLogger,
@@ -29,15 +30,32 @@ const nested = {
   tenantId: 'test',
 }
 const failure = { reason: new Error('synthetic') }
-for (const [name, fields, options] of [
+const context = new AsyncLocalStorage()
+const mixinOnly = process.argv.includes('--mixin-only')
+const base = { env: 'production', pid: process.pid }
+const mixin = () => context.getStore()
+if (mixinOnly) context.enterWith({ requestId: 'test-request' })
+const cases = [
   ['flat', flat, {}],
   ['mixin', flat, { mixin: () => ({ id: 1 }) }],
-  ['nested', nested, {}],
-  ['redaction', nested, { redact: ['req.headers.authorization'] }],
-  ['serializer', flat, { serializers: { method: String } }],
-  ['pretty', flat, {}],
-  ['errors', failure, {}],
-]) {
+]
+if (!mixinOnly)
+  cases.push(
+    ['nested', nested, {}],
+    ['redaction', nested, { redact: ['req.headers.authorization'] }],
+    ['serializer', flat, { serializers: { method: String } }],
+    ['pretty', flat, {}],
+    ['errors', failure, {}],
+  )
+else
+  cases.push(
+    ['empty', flat, { mixin: () => undefined }],
+    ['request', flat, { base, mixin }],
+    ['message', 'request', { base, mixin }],
+    ['collision', flat, { mixin: () => ({ tenantId: 'old' }) }],
+    ['redacted', flat, { base, mixin, redact: ['requestId'] }],
+  )
+for (const [name, fields, options] of cases) {
   let last,
     received = 0
   const writer = {
@@ -53,14 +71,28 @@ for (const [name, fields, options] of [
       ? createPrettyDestination({ writer, colorize: false })
       : { kind: 'json', writer }
   const log = createLogger({ ...options, destinations: [dest] })
-  measure(name, () => log.info(fields, 'request'))
+  measure(
+    name,
+    typeof fields === 'string'
+      ? () => log.info(fields)
+      : () => log.info(fields, 'request'),
+  )
   log.close()
   assert.equal(received, iterations * 7)
+  if (mixinOnly) {
+    const record = JSON.parse(last)
+    assert.equal(record.msg, 'request')
+    if (name === 'mixin') assert.equal(record.id, 1)
+    if (name === 'request' || name === 'message')
+      assert.equal(record.requestId, 'test-request')
+    if (name === 'redacted') assert.equal(record.requestId, '[REDACTED]')
+    if (name === 'collision') assert.equal(record.tenantId, 'demo')
+  }
   if (name === 'redaction') assert.doesNotMatch(last, /example/)
   if (name === 'errors' && !process.argv.includes('--legacy'))
     assert.equal(JSON.parse(last).reason.message, 'synthetic')
 }
-if (!process.argv.includes('--serialization-only')) {
+if (!mixinOnly && !process.argv.includes('--serialization-only')) {
   for (const maxQueueSize of [512, 10000]) {
     let release
     const blocked = new Promise((resolve) => {

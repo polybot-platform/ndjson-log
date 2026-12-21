@@ -367,6 +367,31 @@ function disjoint(
   return true
 }
 
+// readMixin has already copied own enumerable properties. A single
+// string or finite number needs no further normalization.
+function scalarContextKey(
+  state: BoundJsonState,
+  context: Fields,
+): string | undefined {
+  if (state.serializers || state.redactor || state.hasBaseMsg) return
+  const keys = Object.keys(context)
+  if (keys.length !== 1) return
+  const key = keys[0]
+  if (
+    key === 'msg' ||
+    key === 'time' ||
+    key === 'level' ||
+    Object.hasOwn(state.base, key)
+  )
+    return
+  const value = context[key]
+  if (
+    typeof value === 'string' ||
+    (typeof value === 'number' && Number.isFinite(value))
+  )
+    return key
+}
+
 export function formatBoundJson(
   state: BoundJsonState,
   level: LogLevel,
@@ -377,7 +402,9 @@ export function formatBoundJson(
   if (fields === undefined && mixinFields === undefined && !state.hasBaseMsg) {
     return renderJson(level, state.timestamp, state.baseFragment, explicitMsg)
   }
-  const context = mixinFields && snapshot(mixinFields, state)
+  const key = mixinFields && scalarContextKey(state, mixinFields)
+  const context =
+    mixinFields && key === undefined ? snapshot(mixinFields, state) : undefined
   const prepared = fields && prepareInput(fields, state)
   const input = prepared?.input
   const msg = explicitMsg ?? prepared?.msg
@@ -388,10 +415,23 @@ export function formatBoundJson(
   ) {
     let fragment = state.baseFragment
     if (context) fragment += fieldsFragment(context)
+    // Omitted call fields leave the mixin intact. Emitted fields win.
+    if (
+      key !== undefined &&
+      mixinFields &&
+      (!input || !Object.hasOwn(input, key))
+    ) {
+      const value = mixinFields[key]
+      fragment +=
+        encodeString(key) +
+        ':' +
+        (typeof value === 'string' ? encodeString(value) : value) +
+        ','
+    }
     if (input) fragment += fieldsFragment(input)
     return renderJson(level, state.timestamp, fragment, msg)
   }
-  const record = mergeFields(state.base, context, input, msg)
+  const record = mergeFields(state.base, context ?? mixinFields, input, msg)
   return renderJson(
     level,
     state.timestamp,

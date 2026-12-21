@@ -101,3 +101,78 @@ it('resolves conflicts in logger output without changing nested fields', () => {
     inner: { level: 'nested' },
   })
 })
+
+it('keeps single-field mixins equivalent across JSON and pretty routes', () => {
+  for (const [key, value] of [
+    ['requestId', 'req-1'],
+    ['', 0],
+    ['__proto__', 42],
+    ['nested', true],
+    ['id', -0],
+    ['id', NaN],
+    ['a"b\n', 'escaped\n"\\'],
+    ['id', '\ud800'],
+    ['level', 'fatal'],
+    ['time', 123],
+    ['msg', 'context'],
+    ['region', 'south'],
+  ]) {
+    const results = []
+    for (const pretty of [false, true]) {
+      let calls = 0,
+        reads = 0
+      const context = Object.freeze({
+        get [key]() {
+          reads++
+          return value
+        },
+      })
+      const { log, json } = capture(
+        {
+          timestamp: false,
+          base: { region: 'north' },
+          mixin: () => {
+            calls++
+            return context
+          },
+        },
+        pretty,
+      )
+      log.info('message')
+      log.info({ [key]: undefined })
+      log.info({ [key]: 'call' })
+      log.info({ msg: 'fallback', level: 'fake' })
+      assert.equal(calls, 4)
+      assert.equal(reads, 4)
+      assert.equal(
+        json[2].split(`${JSON.stringify(key)}:`).length - 1,
+        key === 'time' ? 0 : 1,
+      )
+      results.push(json.map((line) => JSON.parse(line)))
+    }
+    assert.deepEqual(results[0], results[1])
+  }
+})
+
+it('observes changing request context and honors serializers and redaction', () => {
+  const context = { requestId: 'first' }
+  for (const options of [
+    {},
+    { redact: ['requestId'] },
+    { serializers: { requestId: (v) => v.toUpperCase() } },
+  ]) {
+    context.requestId = 'first'
+    const { log, json } = capture({ ...options, mixin: () => context })
+    log.info('one')
+    context.requestId = 'second'
+    log.info('two')
+    assert.deepEqual(
+      json.map((line) => JSON.parse(line).requestId),
+      options.redact
+        ? ['[REDACTED]', '[REDACTED]']
+        : options.serializers
+          ? ['FIRST', 'SECOND']
+          : ['first', 'second'],
+    )
+  }
+})
