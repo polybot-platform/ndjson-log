@@ -105,24 +105,26 @@ it('releases the previous descriptor and does nothing after close', async () => 
 
 it('keeps the current file and reports when the path cannot be opened', async () => {
   await inDirectory((dir, read) => {
-    const path = join(dir, 'app.log')
+    // A directory at the path is no use here: Bun can open one on Windows.
+    const parent = join(dir, 'logs')
+    const path = join(parent, 'app.log')
+    fs.mkdirSync(parent)
     const errors = []
     const writer = createFileWriter({
       path,
       onError: (error, bytes) => errors.push([error.code, bytes]),
     })
     fs.renameSync(path, join(dir, 'old.log'))
-    fs.mkdirSync(path)
+    fs.rmdirSync(parent)
     writer.reopen()
     writer.write('still logged\n')
     assert.equal(read('old.log'), 'still logged\n')
-    assert.equal(errors.length, 1)
-    assert.equal(errors[0][1], 0)
-    fs.rmdirSync(path)
+    assert.deepEqual(errors, [['ENOENT', 0]])
+    fs.mkdirSync(parent)
     writer.reopen()
     writer.write('recovered\n')
     writer.close()
-    assert.equal(read('app.log'), 'recovered\n')
+    assert.equal(read('logs/app.log'), 'recovered\n')
   })
 })
 
